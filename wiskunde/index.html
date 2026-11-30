@@ -309,6 +309,16 @@ sup .mf{ min-width:2.6rem; min-height:1.7rem; font-size:.85rem; padding:.05rem .
 .navprint:hover{ background:var(--or-soft); }
 .navprint.locked{ color:var(--ink-soft); }
 
+.fb.part{ background:var(--info-bg); color:var(--ink); border-left:4px solid var(--orange); }
+.selfcheck{ border:2px solid var(--tq); border-radius:.8rem; padding:.6rem .9rem; margin:.6rem 0; background:var(--card); }
+.selfcheck h4{ margin:.3rem 0; color:var(--accent-dark); }
+.selfcheck .checks{ display:flex; flex-direction:column; gap:.35rem; margin:.4rem 0; }
+.selfcheck .chk{ display:flex; gap:.55rem; align-items:flex-start; padding:.35rem .5rem; border:1.5px solid var(--border); border-radius:.5rem; cursor:pointer; }
+.selfcheck .chk:hover{ border-color:var(--orange); background:var(--or-soft); }
+.selfcheck .chk input{ width:1.15rem; height:1.15rem; margin-top:.15rem; accent-color:#3bc1c5; flex:none; }
+.selfcheck svg{ max-width:100%; height:auto; }
+.res-list li.part{ border-color:var(--orange); background:var(--or-soft); }
+
 </style>
 </head><body>
 <header class="top">
@@ -458,17 +468,24 @@ function renderQ(box, q, onDone){
   box.append(el('div','q-text block qbig', q.html));
   const fb = el('div','fb'), sol = el('div','sol', q.sol || ''); sol.hidden = true;
   let finished = false;
-  function finish(ok){
+  function finish(ok, good, total){
     if(finished) return; finished = true;
-    fb.className = 'fb ' + (ok?'ok':'bad');
-    fb.innerHTML = ok ? '✅ Juist!' + (q.okmsg ? ' ' + q.okmsg : '') : '❌ Nog niet juist.' + (q.badmsg ? ' ' + q.badmsg : '') + (q.guided ? ' Kies hieronder hoe je wil verbeteren.' : q.sol ? ' Bekijk de uitleg hieronder.' : '');
+    const frac = ok ? 1 : (total ? good / total : 0), part = !ok && frac > 0;
+    fb.className = 'fb ' + (ok ? 'ok' : part ? 'part' : 'bad');
+    fb.innerHTML = ok ? '✅ Juist!' + (q.okmsg ? ' ' + q.okmsg : '') : part ? `🟡 Gedeeltelijk juist: ${good} van ${total} ${q.type==='selfcheck' ? 'punten in orde' : 'juist'}.` + (q.badmsg ? ' ' + q.badmsg : '') + (q.guided ? ' Kies hieronder hoe je wil verbeteren.' : q.sol ? ' Bekijk de oplossing.' : '') : '❌ Nog niet juist.' + (q.badmsg ? ' ' + q.badmsg : '') + (q.guided ? ' Kies hieronder hoe je wil verbeteren.' : q.sol ? ' Bekijk de uitleg hieronder.' : '');
     if(!ok && q.sol && !q.guided) sol.hidden = false;
-    onDone(ok);
+    onDone(ok, frac);
   }
   if(q.type==='input'){
     const row = el('div','q-text', fillInputs(q.fields, q.size, q.mode)); box.append(row);
     const inputs = [...row.querySelectorAll('.inp')].sort((a,b) => a.dataset.f - b.dataset.f);
     const mfs = typeof MF!=='undefined' ? MF.setup(row, box, q) : null;
+    if(q.symbols){ const bar = el('div','mtools symbar'); bar.innerHTML = q.symbols.map(([ins, lab]) => `<button type="button" class="mbtn" data-ins="${ins}">${lab}</button>`).join('') + '<span class="mhint">Klik op een symbool om het in te voegen.</span>';
+      let lastInp = inputs[0]; inputs.forEach(i => i.addEventListener('focus', () => lastInp = i));
+      bar.addEventListener('mousedown', ev => ev.preventDefault());
+      bar.addEventListener('click', ev => { const b = ev.target.closest('.mbtn'); if(!b || finished) return; const i = lastInp, s = i.selectionStart ?? i.value.length, t = i.selectionEnd ?? s, ins = b.dataset.ins;
+        i.value = i.value.slice(0, s) + ins + i.value.slice(t); i.focus(); i.setSelectionRange(s + ins.length, s + ins.length); i.dispatchEvent(new Event('input')); });
+      row.after(bar); }
     const act = el('div','q-act'), btn = el('button','btn','Controleer'); btn.type='button'; act.append(btn); box.append(act, fb, sol);
     inputs.forEach(inp => { inp.addEventListener('input', () => inp.classList.remove('ok','bad')); inp.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); run(); } }); });
     setTimeout(() => { try{ (inputs[0]._mf ? inputs[0]._mf.querySelector('input') : inputs[0]).focus({preventScroll:true}); }catch(e){} }, 50);
@@ -480,7 +497,7 @@ function renderQ(box, q, onDone){
       if(r.info){ fb.className='fb info'; fb.innerHTML = r.msg; return; }      /* geen poging: leerling mag aanpassen */
       inputs.forEach((inp,i) => { inp.classList.remove('ok','bad'); inp.classList.add((r.fields ? r.fields[i] : r.ok) ? 'ok' : 'bad'); inp.readOnly = true; });
       if(mfs) MF.lock(row);
-      btn.hidden = true; if(r.msg) q.badmsg = r.msg; finish(!!r.ok);
+      btn.hidden = true; if(r.msg) q.badmsg = r.msg; finish(!!r.ok, r.fields ? r.fields.filter(Boolean).length : (r.ok ? 1 : 0), r.fields ? r.fields.length : 1);
     }
     btn.addEventListener('click', run);
   } else if(q.type==='choice'){
@@ -505,7 +522,7 @@ function renderQ(box, q, onDone){
       inputs.forEach((inp,i) => { inp.classList.add(res[i]?'ok':'bad'); inp.readOnly = true; });
       const all = res.every(Boolean);
       if(!all) q.sol = `Juist: ${q.text.replace(/\[\[(\d+)(?::\w+)?\]\]/g, (m,i) => `<b>${q.ans[+i][0]}</b>`)}` + (q.sol ? `<br>${q.sol}` : '');
-      sol.innerHTML = q.sol || ''; btn.hidden = true; finish(all);
+      sol.innerHTML = q.sol || ''; btn.hidden = true; finish(all, res.filter(Boolean).length, res.length);
     }
     btn.addEventListener('click', run);
   } else if(q.type==='match'){
@@ -523,7 +540,7 @@ function renderQ(box, q, onDone){
       sels.forEach((s,i) => { s.classList.add(res[i]?'ok':'bad'); s.disabled = true; });
       const all = res.every(Boolean);
       if(!all){ q.sol = '<b>Juist:</b><br>' + q.pairs.map(([l,r]) => `${l} → ${r}`).join('<br>') + (q.sol ? `<br>${q.sol}` : ''); sol.innerHTML = q.sol; }
-      btn.hidden = true; finish(all);
+      btn.hidden = true; finish(all, res.filter(Boolean).length, res.length);
     });
   } else if(q.type==='form'){
     /* invulsjabloon met verschillende soorten vakjes: q.tpl met [[sleutel]], q.fields = {sleutel: {t:'getal'|'tekst'|'breuk'|'keuze', a, o?}} */
@@ -548,7 +565,7 @@ function renderQ(box, q, onDone){
       if(empty){ fb.className='fb info'; fb.textContent='Vul eerst alle vakjes in.'; return; }
       Object.keys(q.fields).forEach(k => { const e = row.querySelector(`[data-k="${k}"]`); if(!e) return; const tg = e.tagName==='SPAN' ? e.querySelectorAll('input') : [e];
         tg.forEach(x => { x.classList.add(e._ok ? 'ok' : 'bad'); x.readOnly = true; x.disabled = x.tagName==='SELECT'; }); });
-      if(note) q.badmsg = note; btn.hidden = true; finish(all);
+      if(note) q.badmsg = note; btn.hidden = true; const ks = Object.keys(q.fields).filter(k => row.querySelector(`[data-k="${k}"]`)); finish(all, ks.filter(k => row.querySelector(`[data-k="${k}"]`)._ok).length, ks.length);
     }
     btn.addEventListener('click', run);
   } else if(q.type==='multi'){
@@ -563,7 +580,29 @@ function renderQ(box, q, onDone){
       const ans = q.answers.map(String), ok = chosen.length===ans.length && chosen.every(c => ans.includes(c));
       btns.forEach(b => { const c = b.classList.contains('chosen'), a = ans.includes(b.dataset.val); b.classList.remove('chosen');
         if(c) b.classList.add(a ? 'good' : 'wrong'); else if(a) b.classList.add('good','missed'); b.disabled = true; });
-      btn.hidden = true; finish(ok); });
+      btn.hidden = true; const right = btns.filter(b => (chosen.includes(b.dataset.val)) === ans.includes(b.dataset.val)).length; finish(ok, right, btns.length); });
+  } else if(q.type==='selfcheck'){
+    /* tekenopdracht op papier: eventueel een meting (q.fields + q.check), daarna voorbeeldtekening (q.example) en afvinklijst (q.checks) */
+    let row = null, inputs = [];
+    if(q.fields){ row = el('div','q-text', fillInputs(q.fields, q.size, q.mode)); box.append(row); inputs = [...row.querySelectorAll('.inp')].sort((a,b) => a.dataset.f - b.dataset.f);
+      inputs.forEach(inp => inp.addEventListener('input', () => inp.classList.remove('ok','bad'))); }
+    const act = el('div','q-act'), btn = el('button','btn','Ik ben klaar met tekenen'); btn.type='button'; act.append(btn); box.append(act);
+    const rev = el('div','selfcheck'); rev.hidden = true; box.append(rev, fb, sol);
+    let mOk = null;
+    btn.addEventListener('click', () => {
+      if(finished) return;
+      if(inputs.length){ const vals = inputs.map(i => i.value.trim()); if(vals.some(v => v==='')){ fb.className='fb info'; fb.textContent='Vul eerst je meting in.'; return; }
+        let r; try{ r = q.check(vals) || {ok:false}; }catch(err){ r = {ok:false}; } if(r.info){ fb.className='fb info'; fb.innerHTML = r.msg; return; }
+        mOk = inputs.map((inp,i) => { const ok = r.fields ? r.fields[i] : r.ok; inp.classList.add(ok ? 'ok' : 'bad'); inp.readOnly = true; return ok; }); }
+      fb.className = 'fb'; fb.textContent = ''; btn.hidden = true;
+      rev.innerHTML = `<h4>Zo kan het eruitzien</h4><div class="figwrap">${q.example}</div>` + (mOk ? `<p class="muted">Je meting: ${mOk.every(Boolean) ? '✅ juist' : '❌ niet juist (' + (q.measure || '') + ')'}.</p>` : '') +
+        `<h4>Verbeter jezelf</h4><p class="muted">Vergelijk met je eigen tekening. Wees eerlijk: vink alleen aan wat bij jou ook in orde is.</p><div class="checks">${q.checks.map((c,i) => `<label class="chk"><input type="checkbox" data-i="${i}"> <span>${c}</span></label>`).join('')}</div>`;
+      const b2 = el('button','btn','Klaar met verbeteren'); b2.type='button'; const a2 = el('div','q-act'); a2.append(b2); rev.append(a2); rev.hidden = false;
+      rev.scrollIntoView({behavior:'smooth', block:'nearest'});
+      b2.addEventListener('click', () => { const boxes = [...rev.querySelectorAll('input[type=checkbox]')]; boxes.forEach(x => x.disabled = true); b2.remove();
+        const good = boxes.filter(x => x.checked).length + (mOk ? mOk.filter(Boolean).length : 0), total = boxes.length + (mOk ? mOk.length : 0);
+        finish(good === total, good, total); });
+    });
   }
 }
 
@@ -1977,6 +2016,57 @@ SKILLS.n_pap_groot = {name:'Op papier: een hoek groter dan 180° tekenen', ref:'
       'Zet bij de kleine hoek een klein boogje en schrijf ook zijn grootte erbij.'], 'Hoe groot is de kleine hoek die je getekend hebt?'), fields:'[[0:xs]] °', check:near(360 - x, 1),
       sol:`De twee hoeken vormen samen een volle hoek: 360° − ${x}° = <b>${360-x}</b>°.`}; }};
 
+/* ---- M02: hoeken berekenen (zonder de namen complementair, nevenhoeken …) ---- */
+SKILLS.n_hoekber = {name:'Hoeken berekenen', ref:'M02 · 6 Hoeken berekenen', tip:'Samen een rechte hoek: 90°. Samen een gestrekte hoek: 180°. Rond een punt: 360°. Tegenover elkaar bij twee snijdende rechten: even groot.',
+  gen(){ const t = ri(1,5), O = [150, 120], R = 120;
+    const ray = a => ln(O, [O[0]+R*dirv(a)[0], O[1]+R*dirv(a)[1]]), lab = (a, s) => txt([O[0]+46*dirv(a)[0], O[1]+46*dirv(a)[1]+5], s, 13, 'var(--accent-dark)', 'middle'), bow = (a1, a2) => arcP(O, 26, a1, a2);
+    if(t===1){ const x = ri(12, 78); const s = ray(0) + ray(90) + ray(x) + Lmark(O, 0).replace('var(--orange)', 'var(--ink)') + bow(0, x) + bow(x, 90) + lab(x/2, x + '°') + lab((x+90)/2, '?');
+      return {type:'input', fig:svgWrap(290, 140, s), html:'De twee hoeken vormen samen een <b>rechte hoek</b>. Hoe groot is de hoek met het vraagteken?', fields:'[[0:xs]] °', check:isInt(90 - x), sol:`Samen 90°: 90° − ${x}° = <b>${90 - x}°</b>`}; }
+    if(t===2){ const x = ri(20, 160); const s = ln([O[0]-R, O[1]], [O[0]+R, O[1]]) + ray(x) + bow(0, x) + bow(x, 180) + lab(x/2, x + '°') + lab((x+180)/2, '?');
+      return {type:'input', fig:svgWrap(300, 140, s), html:'De twee hoeken vormen samen een <b>gestrekte hoek</b>. Hoe groot is de hoek met het vraagteken?', fields:'[[0:xs]] °', check:isInt(180 - x), sol:`Samen 180°: 180° − ${x}° = <b>${180 - x}°</b>`}; }
+    if(t===3){ let a, b; do{ a = ri(30, 80); b = ri(30, 90); }while(a + b > 150); const s = ln([O[0]-R, O[1]], [O[0]+R, O[1]]) + ray(a) + ray(a + b) + bow(0, a) + bow(a, a + b) + bow(a + b, 180) + lab(a/2, a + '°') + lab(a + b/2, b + '°') + lab((a + b + 180)/2, '?');
+      return {type:'input', fig:svgWrap(300, 140, s), html:'Drie hoeken vormen samen een <b>gestrekte hoek</b>. Hoe groot is de hoek met het vraagteken?', fields:'[[0:xs]] °', check:isInt(180 - a - b), sol:`Samen 180°: 180° − ${a}° − ${b}° = <b>${180 - a - b}°</b>`}; }
+    if(t===4){ let a, b; do{ a = ri(70, 150); b = ri(70, 150); }while(a + b > 290 || a + b < 180); const s = ray(0) + ray(a) + ray(a + b) + bow(0, a) + bow(a, a + b) + bow(a + b, 360) + lab(a/2, a + '°') + lab(a + b/2, b + '°') + lab((a + b + 360)/2, '?');
+      return {type:'input', fig:svgWrap(300, 250, `<g transform="translate(0,10)">${s}</g>`), html:'Drie hoeken liggen <b>rond één punt</b>. Hoe groot is de hoek met het vraagteken?', fields:'[[0:xs]] °', check:isInt(360 - a - b), sol:`Rond een punt: samen 360°. 360° − ${a}° − ${b}° = <b>${360 - a - b}°</b>`}; }
+    const x = ri(35, 80), s = ln([O[0]-R, O[1]], [O[0]+R, O[1]]) + ln([O[0]-R*dirv(x)[0], O[1]-R*dirv(x)[1]], [O[0]+R*dirv(x)[0], O[1]+R*dirv(x)[1]]) + bow(0, x) + lab(x/2, x + '°') + lab(90 + x/2, 'a') + lab(180 + x/2, 'b') + lab(270 + x/2, 'c');
+    return {type:'input', fig:svgWrap(300, 250, `<g transform="translate(0,10)">${s}</g>`), html:'Twee rechten snijden elkaar. Bereken de hoeken a, b en c.', fields:'a = [[0:xs]] ° &nbsp; b = [[1:xs]] ° &nbsp; c = [[2:xs]] °', check: v => { const t = [180 - x, x, 180 - x], f = v.map((s,i) => parseNum(s) === t[i]); return {ok:f.every(Boolean), fields:f}; },
+      sol:`a en ${x}° vormen samen een gestrekte hoek: a = 180° − ${x}° = <b>${180 - x}°</b>.<br>b ligt tegenover ${x}°: b = <b>${x}°</b>. c ligt tegenover a: c = <b>${180 - x}°</b>.`}; }};
+
+/* ---- M02: notaties zelf noteren ---- */
+const NSYM = [['[','['],[']',']'],['|','|'],['∈','∈'],['∉','∉'],['̂','dakje ^'],['=','=']];
+const nnorm = s => String(s).normalize('NFD').replace(/\s+/g,'').replace(/\^/g,'̂').replace(/[∣｜]/g,'|').replace(/cm$/,'').toUpperCase().replace(/∈/g,'∈');
+SKILLS.n_notatie = {name:'Notaties zelf noteren', ref:'M02 · 1 Punt, rechte, lijnstuk en halfrechte', tip:'Rechte: AB. Halfrechte met grenspunt A: [AB. Lijnstuk: [AB]. Lengte: |AB|. Punt op een rechte: P ∈ a. Hoek met hoekpunt B: AB̂C.',
+  gen(){ const L = shuffle('ABCDEFGHKLMNPQRST'.split('')), [p, q, r] = L, lo = pick(['a','b','c','d']);
+    const items = [
+      [`het lijnstuk met grenspunten ${p} en ${q}`, [`[${p}${q}]`, `[${q}${p}]`], `[${p}${q}]`],
+      [`de halfrechte met grenspunt ${p} die door ${q} gaat`, [`[${p}${q}`], `[${p}${q}`],
+      [`de rechte door ${p} en ${q}`, [`${p}${q}`, `${q}${p}`], `${p}${q}`],
+      [`de lengte van het lijnstuk [${p}${q}] is ${ri(3,9)} cm`, null, null],
+      [`de lijnstukken [${p}${q}] en [${r}${L[3]}] zijn even lang`, [`|${p}${q}|=|${r}${L[3]}|`, `|${r}${L[3]}|=|${p}${q}|`, `|${q}${p}|=|${r}${L[3]}|`, `|${p}${q}|=|${L[3]}${r}|`, `|${q}${p}|=|${L[3]}${r}|`], `|${p}${q}| = |${r}${L[3]}|`],
+      [`het punt ${p} ligt op de rechte ${lo}`, [`${p}∈${lo}`], `${p} ∈ ${lo}`],
+      [`het punt ${p} ligt niet op de rechte ${q}${r}`, [`${p}∉${q}${r}`, `${p}∉${r}${q}`], `${p} ∉ ${q}${r}`],
+      [`de hoek met hoekpunt ${q} en benen [${q}${p} en [${q}${r}`, [`${p}${q}̂${r}`, `${r}${q}̂${p}`], `${p}${q}&#770;${r}`],
+      [`${q} is het midden van [${p}${r}], dus de lijnstukken [${p}${q}] en [${q}${r}] zijn even lang`, [`|${p}${q}|=|${q}${r}|`, `|${q}${r}|=|${p}${q}|`, `|${q}${p}|=|${q}${r}|`, `|${p}${q}|=|${r}${q}|`], `|${p}${q}| = |${q}${r}|`]];
+    const it = pick(items); let [txt, acc, show] = it;
+    if(!acc){ const n = +txt.match(/is (\d+) cm/)[1]; acc = [`|${p}${q}|=${n}`, `|${q}${p}|=${n}`]; show = `|${p}${q}| = ${n} cm`; }
+    const A = acc.map(nnorm);
+    return {type:'input', html:`Schrijf in symbolen: <b>${txt}</b>.`, fields:'[[0:wide]]', math:false, symbols:NSYM,
+      check: v => { const t = nnorm(v[0]); if(A.includes(t)) return {ok:true};
+        if(/[\[\]|]/.test(show) && t.replace(/[\[\]|]/g,'') === A[0].replace(/[\[\]|]/g,'')) return {ok:false, msg:'De letters kloppen, maar kijk goed naar de haakjes of strepen.'}; return {ok:false}; },
+      sol:`<b>${show}</b>`}; }};
+
+/* ---- M02 verdieping: graden, minuten en seconden ---- */
+SKILLS.n_gms = {name:'Graden, minuten en seconden (verdieping)', ref:'M02 · 4 Hoeken meten', tip:'1° = 60′ en 1′ = 60″. Om af te trekken van 90° schrijf je 89° 60′.',
+  gen(){ const t = ri(1,3);
+    if(t===1){ const g = ri(10, 80), m = pick([15, 30, 45, 12, 6, 24, 36]); const d = g + m/60;
+      return {type:'input', html:`Schrijf in graden en minuten: <span class="stmt">${dec(d, 2)}°</span>`, fields:'[[0:xs]] ° [[1:xs]] ′', check: v => { const f = [parseNum(v[0])===g, parseNum(v[1])===m]; return {ok:f.every(Boolean), fields:f}; }, sol:`0,${String(dec(d,2)).split(',')[1]}° · 60 = ${m}′, dus <b>${g}° ${m}′</b>`}; }
+    if(t===2){ let g1 = ri(15, 60), m1 = ri(10, 55), g2 = ri(15, 60), m2 = ri(10, 55); const tot = g1*60 + m1 + g2*60 + m2;
+      return {type:'input', html:`Twee hoeken liggen naast elkaar: ${g1}° ${m1}′ en ${g2}° ${m2}′. Hoe groot zijn ze samen?`, fields:'[[0:xs]] ° [[1:xs]] ′', check: v => { const f = [parseNum(v[0])===Math.floor(tot/60), parseNum(v[1])===tot%60]; return {ok:f.every(Boolean), fields:f}; },
+        sol:`${g1 + g2}° ${m1 + m2}′${m1 + m2 >= 60 ? ` = <b>${Math.floor(tot/60)}° ${tot%60}′</b> (60′ = 1°)` : ` = <b>${Math.floor(tot/60)}° ${tot%60}′</b>`}`}; }
+    const S = pick([90, 180]), g = ri(15, S===90 ? 75 : 160), m = ri(5, 55), r = S*60 - g*60 - m;
+    return {type:'input', html:`Twee hoeken vormen samen een ${S===90 ? 'rechte' : 'gestrekte'} hoek. De ene hoek is ${g}° ${m}′. Hoe groot is de andere?`, fields:'[[0:xs]] ° [[1:xs]] ′', check: v => { const f = [parseNum(v[0])===Math.floor(r/60), parseNum(v[1])===r%60]; return {ok:f.every(Boolean), fields:f}; },
+      sol:`${S - 1}° 60′ − ${g}° ${m}′ = <b>${Math.floor(r/60)}° ${r%60}′</b>`}; }};
+
 /* ===================== WISKUNDE 1STE JAAR (Nando 1) =====================
    M01 en M02: vragen uit de bestaande oefensite (legacy_m01.js, legacy_m02.js), omgezet naar deze motor.
    M03 en M05: nieuwe generatoren. M04: consolidatie van M01 t.e.m. M03. */
@@ -2005,9 +2095,10 @@ function legacySkills(modId, code){
   const M = LEG[modId]; if(!M) return {b:[], v:[]};
   const out = {b:[], v:[]};
   M.delen.forEach(d => {
+    if(modId==='m02' && d.id==='d6') return;   /* 1ste jaar: hoeken berekenen wel, de namen (complementair, nevenhoeken …) niet */
     const qs = d.vragen.filter(legacyOK); if(!qs.length) return;
     const cut = Math.max(1, Math.ceil(qs.length * .65));
-    const basis = qs.slice(0, cut).filter(q => q.type!=='stappen'), verd = qs.slice(cut).concat(qs.slice(0, cut).filter(q => q.type==='stappen'));
+    const isV = q => q.type==='stappen' || /minuten|seconden/i.test(q.titel || ''); const basis = qs.slice(0, cut).filter(q => !isV(q)), verd = qs.slice(cut).filter(q => true).concat(qs.slice(0, cut).filter(isV));
     const tipOf = d => 'Herhaal de theorie: ' + (d.hulp || []).map(h => M.theorie[h] ? M.theorie[h].titel : '').filter(Boolean).join(', ') + '.';
     [['b', basis], ['v', verd]].forEach(([k, pool]) => { if(!pool.length) return;
       const id = `n1_${modId}_${d.id}_${k}`; let recent = [];
@@ -2096,17 +2187,17 @@ SKILLS.n_pap_biss = {name:'Op papier: de bissectrice van een hoek construeren', 
       'Zet de merktekens: de hoeken AB&#770;F en FB&#770;C krijgen allebei <b>één boogje</b>, want ze zijn even groot.'],
       'Meet nu nauwkeurig de hoek <b>AB&#770;F</b>.'), fields:'AB&#770;F = [[0:xs]] °', check:near(r, 2),
       sol:`De bissectrice verdeelt ${x}° in twee gelijke delen: ${x}° : 2 = <b>${r}</b>°. Een verschil van 1° à 2° is meetonnauwkeurigheid.`}; }};
-SKILLS.n_pap_neven = {name:'Op papier: een hoek tekenen en zijn nevenhoek meten', ref:'M02 · 3, 4 en 6 Hoeken tekenen en verbanden', tip:'Nevenhoeken zijn samen 180°.',
+SKILLS.n_pap_neven = {name:'Op papier: een hoek op een rechte tekenen en de andere hoek berekenen', ref:'M02 · 4 en 6 Hoeken tekenen en berekenen', tip:'Twee hoeken die samen een gestrekte hoek vormen, zijn samen 180°.',
   gen(){ const x = pick([35, 40, 55, 65, 70, 75, 115, 125, 140]), r = 180 - x;
-    return {type:'input', html: PAPER(`Teken een hoek van ${x}° en zijn nevenhoek.`, [
+    return {type:'input', html: PAPER(`Teken een hoek van ${x}° op een rechte.`, [
       'Teken een rechte en duid er drie punten op aan: A, B en C, met B tussen A en C.',
       `Leg het middelpunt van je geodriehoek op <b>B</b> en de nullijn op de rechte. Zet een stip bij <b>${x}°</b>, gemeten vanaf de kant van A.`,
       'Teken de halfrechte [BD door die stip. Benoem D.',
       `Zet bij AB&#770;D (${x}°) <b>één boogje</b> en bij DB&#770;C <b>twee boogjes</b>: het zijn verschillende hoeken.`,
       `Schrijf erbij welk soort hoek AB&#770;D is (scherp, recht of stomp).`],
       'Meet nu de hoek <b>DB&#770;C</b>.'), fields:'DB&#770;C = [[0:xs]] °', check:near(r, 2),
-      sol:`AB&#770;D en DB&#770;C zijn nevenhoeken: samen 180°. 180° − ${x}° = <b>${r}</b>°. AB&#770;D is een ${x<90?'scherpe':'stompe'} hoek.`}; }};
-SKILLS.n_pap_over = {name:'Op papier: overstaande hoeken', ref:'M02 · 6 Verbanden tussen twee hoeken', tip:'Overstaande hoeken zijn even groot; twee hoeken naast elkaar zijn nevenhoeken (samen 180°).',
+      sol:`AB&#770;D en DB&#770;C vormen samen een gestrekte hoek: samen 180°. 180° − ${x}° = <b>${r}</b>°. AB&#770;D is een ${x<90?'scherpe':'stompe'} hoek.`}; }};
+SKILLS.n_pap_over = {name:'Op papier: hoeken bij twee snijdende rechten', ref:'M02 · 4 en 6 Hoeken tekenen en berekenen', tip:'Hoeken die samen een gestrekte hoek vormen: samen 180°. Hoeken die tegenover elkaar liggen: even groot.',
   gen(){ const x = pick([40, 50, 60, 65, 70, 75, 80]);
     return {type:'input', html: PAPER(`Teken twee snijdende rechten met een hoek van ${x}°.`, [
       'Teken een rechte <b>a</b> en een punt <b>S</b> op a.',
@@ -2114,7 +2205,7 @@ SKILLS.n_pap_over = {name:'Op papier: overstaande hoeken', ref:'M02 · 6 Verband
       `Nummer de vier hoeken bij S tegen de wijzers van de klok in: Ŝ<sub>1</sub> is de hoek van ${x}°, dan Ŝ<sub>2</sub>, Ŝ<sub>3</sub> en Ŝ<sub>4</sub>.`,
       'Zet merktekens: Ŝ<sub>1</sub> en Ŝ<sub>3</sub> krijgen één boogje, Ŝ<sub>2</sub> en Ŝ<sub>4</sub> twee boogjes.'],
       'Meet nu Ŝ<sub>2</sub> en Ŝ<sub>3</sub>.'), fields:'Ŝ<sub>2</sub> = [[0:xs]] ° &nbsp; Ŝ<sub>3</sub> = [[1:xs]] °', check:nearN([180 - x, x], 2),
-      sol:`Ŝ<sub>1</sub> en Ŝ<sub>2</sub> zijn nevenhoeken: Ŝ<sub>2</sub> = 180° − ${x}° = <b>${180-x}</b>°.<br>Ŝ<sub>1</sub> en Ŝ<sub>3</sub> zijn overstaande hoeken, dus even groot: Ŝ<sub>3</sub> = <b>${x}</b>°.`}; }};
+      sol:`Ŝ<sub>1</sub> en Ŝ<sub>2</sub> vormen samen een gestrekte hoek: Ŝ<sub>2</sub> = 180° − ${x}° = <b>${180-x}</b>°.<br>Ŝ<sub>3</sub> ligt tegenover Ŝ<sub>1</sub> en is even groot: <b>${x}</b>°.`}; }};
 SKILLS.n_pap_benoem = {name:'Op papier: rechten, halfrechten en lijnstukken tekenen en benoemen', ref:'M02 · 1 Punt, rechte, lijnstuk en halfrechte', tip:'Lijnstuk: 2 grenspunten. Halfrechte: 1 grenspunt. Rechte: geen grenspunt.',
   gen(){ const a = pick([4, 5, 6, 7]), b = pick([3, 4, 5]);
     return {type:'input', html: PAPER('Teken en benoem.', [
@@ -2274,11 +2365,11 @@ topic('m02','hoek','Hoeken en soorten hoeken','M02 · 3 en 4 Hoeken','Een hoek: 
 topic('m02','biss','Bissectrice','M02 · 5 Bissectrice van een hoek','De bissectrice is de rechte door het hoekpunt die de hoek in twee even grote hoeken verdeelt.',[
   {c:'Een [[0]] van een hoek is de rechte door het hoekpunt die de hoek in twee even grote hoeken verdeelt.', a:['bissectrice|deellijn'], x:['middelloodlijn','drager']},
   {k:'De bissectrice van een hoek van 70° maakt met elk been een hoek van …', o:['35°','70°','140°','20°'], a:0}]);
-topic('m02','verband','Verbanden tussen twee hoeken','M02 · 6 Verbanden tussen twee hoeken','Complementair 90°, supplementair 180°, overstaande hoeken even groot, nevenhoeken = aanliggend + supplementair.',[
-  {m:'Verbind het begrip met de omschrijving.', p:[['complementaire hoeken','samen 90°'],['supplementaire hoeken','samen 180°'],['overstaande hoeken','benen in elkaars verlengde'],['nevenhoeken','aanliggend en supplementair']]},
-  {c:'[[0]] zijn twee hoeken die supplementair zijn en aanliggend.', a:['nevenhoeken'], x:['overstaande hoeken','complementaire hoeken']},
-  {c:'Eigenschap: overstaande hoeken zijn [[0]].', a:['even groot|gelijk'], x:['supplementair','complementair']},
-  {k:'60° is het … van 30°.', o:['complement','supplement','tegengestelde','dubbel'], a:0}]);
+topic('m02','verband','Hoeken berekenen','M02 · 6 Hoeken berekenen','Hoeken die samen een rechte hoek vormen: samen 90°. Samen een gestrekte hoek: samen 180°. Rond een punt: samen 360°. Twee snijdende rechten: tegenover elkaar liggende hoeken zijn even groot.',[
+  {c:'Twee hoeken die samen een rechte hoek vormen, zijn samen [[0]]°. Twee hoeken die samen een gestrekte hoek vormen, zijn samen [[1]]°.', a:['90','180'], x:['360','45']},
+  {c:'Alle hoeken rond één punt zijn samen [[0]]°.', a:['360'], x:['180','90']},
+  {k:'Twee rechten snijden elkaar. Eén hoek is 70°. Hoe groot is de hoek die er recht tegenover ligt?', o:['70°','110°','20°','290°'], a:0},
+  {k:'Een gestrekte hoek wordt verdeeld in twee hoeken. Eén ervan is 65°. Hoe groot is de andere?', o:['115°','25°','295°','65°'], a:0}]);
 topic('m02','teken','Tekenen en construeren op papier','M02 · tekenafspraken','Benoemen: punten hoofdletter, rechten kleine letter. Merktekens: zelfde aantal streepjes of boogjes = even groot. Rechte hoek: klein los L-teken ∟.',[
   {c:'Even lange lijnstukken duid je aan met hetzelfde aantal [[0]]. Even grote hoeken duid je aan met hetzelfde aantal [[1]].', a:['streepjes','boogjes'], x:['stippen','pijltjes']},
   {k:'Hoe duid je een rechte hoek aan op je tekening?', o:['met een klein los L-teken ∟ in de hoek','met een boogje','met twee streepjes','met een stip in het hoekpunt'], a:0},
@@ -2324,7 +2415,6 @@ topic('m05','volg','Volgorde van bewerkingen en gedurige som','M05 · 6 en 7','H
 /* M04 consolidatie: alle theorie van M01 t.e.m. M03 + "Ken je de theorie?" uit het boek */
 topic('m04','boek','Ken je de theorie? (consolidatie)','M04 · Ken je de theorie?','Herhaal de woordenschat van modules 1, 2 en 3.',[
   {c:'Een [[0]] hoek is 180° groot. Bij een [[1]] maak je alleen gebruik van een passer en een liniaal.', a:['gestrekte','constructie'], x:['rechte','schets']},
-  {c:'[[0]] zijn twee hoeken die supplementair zijn (en aanliggend). Een veelhoek is een vlakke figuur begrensd door [[1]].', a:['nevenhoeken','lijnstukken'], x:['overstaande hoeken','cirkels']},
   {c:'Een [[0]] is een rechte waarop een positieve zin door middel van een pijl is aangeduid. ℕ is de verzameling van de [[1]] getallen.', a:['getallenas','natuurlijke'], x:['halfrechte','gehele']},
   {c:'[[0]] is het symbool voor "niet groter dan". 100 is [[1]] % van 1 000.', a:['⩽|<=','10'], x:['⩾','1']},
   {m:'Schrijf in symbolen.', p:[['p is een natuurlijk getal','p ∈ ℕ'],['1,5 is geen geheel getal','1,5 ∉ ℤ'],['ℕ is een deelverzameling van ℤ','ℕ ⊂ ℤ'],['3 is een deler van 12','3 | 12'],['de lijnstukken [VW] en [PT] zijn even lang','|VW| = |PT|']]}]);
@@ -2340,11 +2430,11 @@ function buildN1(){
       levels:{1:{desc:'Basisvragen over elk deel van de module.', items:shuffle([...L1.b, 'n_ggd','n_deling','n_breuk','d_in'].slice(0, 10))},
               2:{desc:'Nog een reeks basisvragen: verzamelingen, priemfactoren, kenmerken van deelbaarheid, ggd en kgv.', items:shuffle([...fill(L1.b, 3), 'n_verz','n_ggd','n_priemf','n_kenmerk','n_priem'])},
               3:{desc:'Verdieping: moeilijkere vragen en vraagstukken.', items:shuffle([...fill(L1.v, 4), 'n_ggdword','n_priemf','n_breukvr'])}}},
-    {id:'m02', code:'2', ic:'angle', short:'Meetkundige objecten', title:'Meetkundige objecten in het vlak', desc:'Punt, rechte, halfrechte, lijnstuk, meten, hoeken, bissectrice, verbanden tussen hoeken.',
-      know:['de notaties AB, [AB, [AB] en |AB| lezen en gebruiken','lengtematen herleiden en het midden van een lijnstuk','hoeken benoemen en de soorten hoeken','de bissectrice van een hoek','complementaire, supplementaire, overstaande, aanliggende hoeken en nevenhoeken'],
-      levels:{1:{desc:'Basisvragen: notaties, meten, soorten hoeken, verbanden.', items:shuffle([...L2.b.slice(0,6), 'n_soort','n_herleid','h_comp','h_over'].slice(0,10))},
-              2:{desc:'Nog een reeks basisvragen, met twee tekenopdrachten op papier.', items:[...shuffle([...fill(L2.b, 4), 'n_herleid','n_soort']), 'n_pap_benoem','n_pap_midden','n_pap_groot']},
-              3:{desc:'Verdieping: hoeken berekenen en constructies op papier.', items:[...shuffle([...fill(L2.v, 2), 'h_comp','h_over']), 'n_pap_deel','n_pap_neven','n_pap_biss','n_pap_over']}}},
+    {id:'m02', code:'2', ic:'angle', short:'Meetkundige objecten', title:'Meetkundige objecten in het vlak', desc:'Punt, rechte, halfrechte, lijnstuk, meten, hoeken, bissectrice, hoeken berekenen.',
+      know:['de notaties AB, [AB, [AB] en |AB| lezen en gebruiken','lengtematen herleiden en het midden van een lijnstuk','hoeken benoemen en de soorten hoeken','de bissectrice van een hoek','hoeken berekenen: samen 90°, 180° of 360°'],
+      levels:{1:{desc:'Basisvragen: notaties, meten, soorten hoeken, hoeken berekenen.', items:shuffle([...L2.b.slice(0,5), 'n_notatie','n_notatie','n_soort','n_herleid','n_hoekber'].slice(0,10))},
+              2:{desc:'Nog een reeks basisvragen, met twee tekenopdrachten op papier.', items:[...shuffle([...fill(L2.b, 3), 'n_notatie','n_notatie','n_herleid','n_soort']), 'n_pap_benoem','n_pap_midden','n_pap_groot']},
+              3:{desc:'Verdieping: hoeken berekenen en constructies op papier.', items:[...shuffle([...fill(L2.v, 2), 'n_hoekber','n_gms']), 'n_pap_deel','n_pap_neven','n_pap_biss','n_pap_over']}}},
     {id:'m03', code:'3', ic:'chart', short:'Data en onzekerheid', title:'Data en onzekerheid', desc:'Coördinaten, tabellen en diagrammen, gemiddelde, mediaan, modus en variatiebreedte.',
       know:['coördinaten aflezen en kwadranten herkennen','numerieke en categorische data, frequentietabellen','diagrammen aflezen en het juiste diagram kiezen','gemiddelde, mediaan, modus en variatiebreedte berekenen en interpreteren'],
       levels:{1:{desc:'Coördinaten, soorten data, frequentie en de centrummaten.', items:['d_coord','d_kwadrant','n_type','n_freq','n_gem','n_med','n_mod','n_vb','n_bar','n_diagkeuze']},
@@ -2366,7 +2456,7 @@ const CARDS = {
   t_m01_bewerk: legacyCard('m01', ['begrippen','deling']), t_m01_deler: legacyCard('m01', ['veelvoud','priem','ontbinden']),
   t_m01_ggdkgv: legacyCard('m01', ['ggd','kgv']), t_m01_verz: legacyCard('m01', ['verzamelingen','pijlen']), t_m01_breuk: legacyCard('m01', ['vereenvoudigen','gelijknamig','breukenoptellen','procent']),
   t_m02_begrip: legacyCard('m02', ['vlakpunt','rechte','halfrechte','lijnstuk']), t_m02_meten: legacyCard('m02', ['meten','herleiden','construeren','midden']),
-  t_m02_hoek: legacyCard('m02', ['hoek','soorten']), t_m02_biss: legacyCard('m02', ['bissectrice']), t_m02_verband: legacyCard('m02', ['overstaand','complement','aanliggend']),
+  t_m02_hoek: legacyCard('m02', ['hoek','soorten']), t_m02_biss: legacyCard('m02', ['bissectrice']), t_m02_verband:`<ul><li>Twee hoeken die samen een <b>rechte hoek</b> vormen, zijn samen <b>90°</b>.</li><li>Twee hoeken die samen een <b>gestrekte hoek</b> vormen, zijn samen <b>180°</b>.</li><li>Alle hoeken <b>rond een punt</b> zijn samen <b>360°</b>.</li><li>Snijden twee rechten elkaar, dan zijn de hoeken die <b>tegenover elkaar</b> liggen even groot.</li></ul><p>Zo bereken je een onbekende hoek: trek de gekende hoeken af van 90°, 180° of 360°.</p>`,
   t_m02_teken:`<ul><li>Werk met een scherp potlood, geodriehoek en passer.</li><li><b>Benoemen:</b> punten met een hoofdletter, rechten met een kleine letter, hoeken met een dakje (AB&#770;C: hoekpunt in het midden).</li><li><b>Merktekens:</b> even lange lijnstukken: hetzelfde aantal streepjes. Even grote hoeken: hetzelfde aantal boogjes. Rechte hoek: een klein los L-teken ∟ in de hoek.</li><li>Een lijnstuk heeft twee grenspunten (stippen), een halfrechte één, een rechte geen.</li><li>Bij een constructie (passer en liniaal) laat je de passerbogen staan.</li></ul><p><b>Midden van [AB]:</b> passer in A en B met dezelfde opening, verbind de snijpunten van de bogen. <b>Bissectrice:</b> boog vanuit het hoekpunt, dan twee bogen vanuit de snijpunten op de benen, verbind met het hoekpunt.</p>`,
   t_m03_coord:`<ul><li>Een <b>orthonormaal assenstelsel</b>: twee loodrechte assen met dezelfde eenheid. Het snijpunt is de <b>oorsprong</b> (0, 0).</li><li>De <b>coördinaat</b> van een punt: eerst de <b>x-coördinaat</b> (horizontaal), dan de <b>y-coördinaat</b> (verticaal): P(4, −2).</li><li>De assen verdelen het vlak in vier <b>kwadranten</b>: I (+, +), II (−, +), III (−, −), IV (+, −).</li></ul>`,
   t_m03_data:`<ul><li>Een <b>dataset</b> (gegevensset) is een verzameling gegevens.</li><li><b>Numerieke data</b> zijn getallen waarmee je kan rekenen (lengte, punten). <b>Categorische data</b> zijn eigenschappen (kleur, sport).</li><li>De <b>absolute frequentie</b> is hoe vaak een waarde voorkomt. Je verzamelt ze in een <b>frequentietabel</b>.</li></ul>`,
@@ -2379,6 +2469,145 @@ const CARDS = {
   t_m04_boek:`<p>Dit zijn woorden en symbolen uit modules 1, 2 en 3: gestrekte hoek (180°), constructie (passer en liniaal), midden van een lijnstuk, nevenhoeken, getallenas, ℕ, ⩽, p ∈ ℕ, ℕ ⊂ ℤ, 3 | 12, |VW| = |PT|.</p>`
 };
 
+/* ===================== TEKENOPDRACHTEN OP PAPIER: voorbeeldtekening + zelf verbeteren met een afvinklijst ===================== */
+const PX = 30;  /* 1 cm in de voorbeeldtekening */
+const PP2 = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+const dirv = a => [Math.cos(a*Math.PI/180), -Math.sin(a*Math.PI/180)];
+const svgWrap = (w, h, s) => `<svg class="fig papex" viewBox="0 0 ${w} ${h}" width="${w}" style="max-width:100%"><g fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round">${s}</g></svg>`;
+const ln = (a, b, extra='') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" ${extra}/>`;
+const dot = (p, lab, dx=6, dy=-6, it=false) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="var(--ink)" stroke="none"/><text x="${(p[0]+dx).toFixed(1)}" y="${(p[1]+dy).toFixed(1)}" fill="var(--ink)" stroke="none" font-size="14" font-weight="700" ${it?'font-style="italic"':''}>${lab}</text>`;
+const txt = (p, t, size=13, col='var(--ink)', anchor='start') => `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" fill="${col}" stroke="none" font-size="${size}" text-anchor="${anchor}">${t}</text>`;
+const arcP = (c, r, a1, a2, col='var(--orange)', w=1.6) => { const large = ((a2 - a1) % 360 + 360) % 360 > 180 ? 1 : 0, p = dirv(a1), q = dirv(a2);
+  return `<path d="M${PP2(c[0]+r*p[0], c[1]+r*p[1])} A${r},${r} 0 ${large} 0 ${PP2(c[0]+r*q[0], c[1]+r*q[1])}" stroke="${col}" stroke-width="${w}"/>`; };
+const tick = (a, b, k=1) => { const m = [(a[0]+b[0])/2, (a[1]+b[1])/2], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx, dy), u = [dx/l, dy/l], n = [-u[1], u[0]]; let s = '';
+  for(let i=0;i<k;i++){ const o = (i - (k-1)/2) * 4; const c = [m[0]+u[0]*o, m[1]+u[1]*o]; s += ln([c[0]-n[0]*6, c[1]-n[1]*6], [c[0]+n[0]*6, c[1]+n[1]*6], 'stroke="var(--orange)" stroke-width="1.8"'); } return s; };
+const Lmark = (v, a0) => { const e1 = dirv(a0), e2 = dirv(a0 + 90), g = 3.5, q = 8, c = [v[0]+g*(e1[0]+e2[0]), v[1]+g*(e1[1]+e2[1])];
+  return `<polyline points="${PP2(c[0]+q*e2[0], c[1]+q*e2[1])} ${PP2(c[0], c[1])} ${PP2(c[0]+q*e1[0], c[1]+q*e1[1])}" stroke="var(--orange)" stroke-width="1.5"/>`; };
+const COMMON_CHECKS = ['Ik heb met een scherp potlood en mijn geodriehoek (en passer) gewerkt.', 'Alle punten, rechten en hoeken zijn benoemd zoals in de opdracht.'];
+const SCQ = (title, steps, measureAsk, fields, check, measure, example, checks) => ({type:'selfcheck', html: PAPER(title, steps, measureAsk), fields, check, measure, example, checks: [...COMMON_CHECKS, ...checks],
+  sol: 'Vergelijk je tekening met de voorbeeldtekening en verbeter wat niet in orde was.'});
+
+SKILLS.n_pap_midden.gen = function(){
+  const a = pick([6, 7, 8, 9, 6.4, 7.6, 8.2, 5.8]), r = a/2, L = a*PX, A = [30, 95], B = [30+L, 95], M = [30+L/2, 95], R = L*0.62;
+  const h = Math.sqrt(R*R - (L/2)**2), up = [M[0], 95-h], dn = [M[0], 95+h];
+  let s = ln(A, B) + dot(A, 'A', -4, 20) + dot(B, 'B', -4, 20);
+  [[A, 1], [B, -1]].forEach(([c, sg]) => { const ang = Math.acos((L/2)/R)*180/Math.PI; s += sg > 0 ? arcP(c, R, ang - 14, ang + 14, 'var(--tq)') + arcP(c, R, -ang - 14, -ang + 14, 'var(--tq)') : arcP(c, R, 180 - ang - 14, 180 - ang + 14, 'var(--tq)') + arcP(c, R, 180 + ang - 14, 180 + ang + 14, 'var(--tq)'); });
+  s += ln([up[0], up[1]-10], [dn[0], dn[1]+10], 'stroke-dasharray="5 4"') + dot(M, 'M', 6, 18) + tick(A, M, 1) + tick(M, B, 1) + Lmark(M, 0);
+  s += txt([30+L/4, 80], `${dec(r)} cm`, 12, 'var(--accent-dark)', 'middle') + txt([30+3*L/4, 80], `${dec(r)} cm`, 12, 'var(--accent-dark)', 'middle');
+  const ex = svgWrap(L + 60, 190, s);
+  return SCQ(`Construeer het midden van een lijnstuk van ${dec(a)} cm.`, [
+    `Teken met je geodriehoek een lijnstuk [AB] van <b>${dec(a)} cm</b>. Zet een stip bij A en B en schrijf de letters erbij.`,
+    'Zet de passerpunt in <b>A</b>. Neem een opening die <b>groter is dan de helft</b> van [AB]. Teken een boog boven en een boog onder [AB].',
+    'Zet de passerpunt in <b>B</b> met <b>dezelfde opening</b>. Teken twee bogen die de vorige bogen snijden.',
+    'Verbind de twee snijpunten van de bogen met een rechte. Waar die rechte [AB] snijdt, ligt het midden. Noem het <b>M</b>.',
+    'Zet de merktekens: één streepje op [AM] en één streepje op [MB]. De rechte staat loodrecht op [AB]: zet een klein L-teken ∟ bij M.'],
+    'Meet nu nauwkeurig <b>|AM|</b> en klik daarna op "Ik ben klaar met tekenen".', '|AM| = [[0:xs]] cm', near(r, .1), `juist is ${dec(r)} cm`, ex,
+    [`Mijn lijnstuk [AB] is precies ${dec(a)} cm lang.`, 'Ik gebruikte vanuit A en B dezelfde passeropening (meer dan de helft van [AB]).', 'De passerbogen staan nog op mijn tekening.', 'Ik heb de snijpunten van de bogen verbonden en het midden M aangeduid.', 'Ik heb op [AM] en [MB] elk één streepje gezet.', 'Ik heb het L-teken ∟ bij M gezet.']);
+};
+SKILLS.n_pap_biss.gen = function(){
+  const x = pick([50, 60, 70, 80, 100, 110, 120, 130, 140]), r = x/2, B = [40, 170], R1 = 70, len = 210;
+  const Aend = [B[0]+len, B[1]], Cend = [B[0]+len*dirv(x)[0], B[1]+len*dirv(x)[1]], D = [B[0]+R1, B[1]], E = [B[0]+R1*dirv(x)[0], B[1]+R1*dirv(x)[1]];
+  const F = [B[0]+150*dirv(x/2)[0], B[1]+150*dirv(x/2)[1]];
+  let s = ln(B, Aend) + ln(B, Cend) + dot(B, 'B', -14, 16) + dot([B[0]+190, B[1]], 'A', -2, 18) + dot([B[0]+190*dirv(x)[0], B[1]+190*dirv(x)[1]], 'C', 8, 2);
+  s += arcP(B, R1, -6, x + 6, 'var(--tq)') + dot(D, 'D', 2, 16) + dot(E, 'E', 8, 4);
+  const dF = Math.hypot(F[0]-D[0], F[1]-D[1]), aD = Math.atan2(-(F[1]-D[1]), F[0]-D[0])*180/Math.PI, aE = Math.atan2(-(F[1]-E[1]), F[0]-E[0])*180/Math.PI;
+  s += arcP(D, dF, aD - 12, aD + 12, 'var(--tq)') + arcP(E, dF, aE - 12, aE + 12, 'var(--tq)') + ln(B, [B[0]+200*dirv(x/2)[0], B[1]+200*dirv(x/2)[1]], 'stroke-dasharray="6 4"') + dot(F, 'F', 8, -2);
+  s += arcP(B, 34, 0, x/2) + arcP(B, 38, x/2, x) + txt([B[0]+52*dirv(x/4)[0], B[1]+52*dirv(x/4)[1]+4], `${r}°`, 12, 'var(--accent-dark)', 'middle') + txt([B[0]+54*dirv(3*x/4)[0], B[1]+54*dirv(3*x/4)[1]+4], `${r}°`, 12, 'var(--accent-dark)', 'middle');
+  const minX = Math.min(0, ...[Cend[0]]) - 10, ex = `<div style="overflow:auto">${svgWrap(300 - Math.min(0, minX), 210, `<g transform="translate(${-Math.min(0, minX)},0)">${s}</g>`)}</div>`;
+  return SCQ(`Construeer de bissectrice van een hoek van ${x}°.`, [
+    `Teken met je geodriehoek een hoek AB&#770;C van <b>${x}°</b>. B is het hoekpunt. Benoem A, B en C.`,
+    'Zet de passerpunt in <b>B</b> en teken een boog die beide benen snijdt. Noem de snijpunten D (op [BA) en E (op [BC).',
+    'Zet de passerpunt in <b>D</b> en teken een boog in de hoek. Doe hetzelfde vanuit <b>E</b>, met <b>dezelfde opening</b>. De bogen snijden elkaar in F.',
+    'Teken de halfrechte <b>[BF</b>: dat is de bissectrice.', 'Zet de merktekens: de hoeken AB&#770;F en FB&#770;C krijgen allebei <b>één boogje</b>, want ze zijn even groot.'],
+    'Meet nu nauwkeurig de hoek <b>AB&#770;F</b> en klik daarna op "Ik ben klaar met tekenen".', 'AB&#770;F = [[0:xs]] °', near(r, 2), `juist is ${r}°`, ex,
+    [`Mijn hoek AB&#770;C is ${x}° (gemeten met de geodriehoek).`, 'Ik tekende eerst een boog vanuit B die beide benen snijdt (D en E).', 'Vanuit D en E gebruikte ik dezelfde passeropening.', 'De passerbogen staan nog op mijn tekening.', 'Ik tekende de halfrechte [BF vanuit het hoekpunt B.', 'De twee halve hoeken hebben hetzelfde merkteken.']);
+};
+SKILLS.n_pap_neven.gen = function(){
+  const x = pick([35, 40, 55, 65, 70, 75, 115, 125, 140]), r = 180 - x, B = [160, 150];
+  let s = ln([15, 150], [305, 150]) + dot([40, 150], 'A', -4, 20) + dot(B, 'B', -4, 20) + dot([280, 150], 'C', -4, 20);
+  const D = [B[0]+130*dirv(180 - x)[0], B[1]+130*dirv(180 - x)[1]];
+  s += ln(B, D) + dot([B[0]+115*dirv(180 - x)[0], B[1]+115*dirv(180 - x)[1]], 'D', 8, 0);
+  s += arcP(B, 30, 180 - x, 180) + txt([B[0]+50*dirv(180 - x/2)[0], B[1]+50*dirv(180 - x/2)[1]+4], `${x}°`, 12, 'var(--accent-dark)', 'middle');
+  s += arcP(B, 26, 0, 180 - x) + arcP(B, 31, 0, 180 - x) + txt([B[0]+52*dirv((180 - x)/2)[0], B[1]+52*dirv((180 - x)/2)[1]+4], `${r}°`, 12, 'var(--accent-dark)', 'middle');
+  const ex = svgWrap(320, 175, s);
+  return SCQ(`Teken een hoek van ${x}° op een rechte en bereken de andere hoek.`, [
+    'Teken een rechte en duid er drie punten op aan: A, B en C, met B tussen A en C.',
+    `Leg het middelpunt van je geodriehoek op <b>B</b> en de nullijn op de rechte. Zet een stip bij <b>${x}°</b>, gemeten vanaf de kant van A.`,
+    'Teken de halfrechte [BD door die stip. Benoem D.', `Zet bij AB&#770;D (${x}°) <b>één boogje</b> en bij DB&#770;C <b>twee boogjes</b>: het zijn verschillende hoeken.`, 'Schrijf erbij welk soort hoek AB&#770;D is (scherp, recht of stomp).'],
+    'Bereken de hoek <b>DB&#770;C</b> (samen met AB&#770;D vormt hij een gestrekte hoek), controleer door te meten en klik daarna op "Ik ben klaar met tekenen".', 'DB&#770;C = [[0:xs]] °', near(r, 2), `juist is ${r}°`, ex,
+    ['A, B en C liggen op één rechte, met B tussen A en C.', `Mijn hoek AB&#770;D is ${x}°.`, 'AB&#770;D heeft één boogje, DB&#770;C twee boogjes.', `Ik schreef bij AB&#770;D dat het een ${x < 90 ? 'scherpe' : 'stompe'} hoek is.`]);
+};
+SKILLS.n_pap_over.gen = function(){
+  const x = pick([40, 50, 60, 65, 70, 75, 80]), S = [160, 105];
+  let s = ln([S[0]-150, S[1]], [S[0]+150, S[1]]) + ln([S[0]-120*dirv(x)[0], S[1]-120*dirv(x)[1]], [S[0]+120*dirv(x)[0], S[1]+120*dirv(x)[1]]) + dot(S, 'S', 6, 18);
+  s += txt([S[0]+145, S[1]-6], 'a', 14) + txt([S[0]+118*dirv(x)[0]+6, S[1]+118*dirv(x)[1]], 'b', 14);
+  const lab = (mid, t) => txt([S[0]+48*dirv(mid)[0], S[1]+48*dirv(mid)[1]+5], t, 12, 'var(--accent-dark)', 'middle');
+  s += arcP(S, 26, 0, x) + arcP(S, 26, 180, 180 + x) + arcP(S, 24, x, 180) + arcP(S, 29, x, 180) + arcP(S, 24, 180 + x, 360) + arcP(S, 29, 180 + x, 360);
+  s += lab(x/2, `Ŝ1 = ${x}°`) + lab(90 + x/2, `Ŝ2 = ${180 - x}°`) + lab(180 + x/2, `Ŝ3 = ${x}°`) + lab(270 + x/2, `Ŝ4 = ${180 - x}°`);
+  const ex = svgWrap(320, 215, s);
+  return SCQ(`Teken twee snijdende rechten met een hoek van ${x}°.`, [
+    'Teken een rechte <b>a</b> en een punt <b>S</b> op a.', `Teken met je geodriehoek door S een rechte <b>b</b> die met a een hoek van <b>${x}°</b> maakt.`,
+    `Nummer de vier hoeken bij S tegen de wijzers van de klok in: Ŝ<sub>1</sub> is de hoek van ${x}°, dan Ŝ<sub>2</sub>, Ŝ<sub>3</sub> en Ŝ<sub>4</sub>.`,
+    'Zet merktekens: Ŝ<sub>1</sub> en Ŝ<sub>3</sub> krijgen één boogje, Ŝ<sub>2</sub> en Ŝ<sub>4</sub> twee boogjes.'],
+    'Bereken Ŝ<sub>2</sub> en Ŝ<sub>3</sub>, controleer door te meten en klik daarna op "Ik ben klaar met tekenen".', 'Ŝ<sub>2</sub> = [[0:xs]] ° &nbsp; Ŝ<sub>3</sub> = [[1:xs]] °', nearN([180 - x, x], 2), `juist is Ŝ2 = ${180 - x}° en Ŝ3 = ${x}°`, ex,
+    [`De hoek tussen a en b is ${x}°.`, 'Ik nummerde de vier hoeken tegen de wijzers van de klok in, te beginnen bij de hoek van ' + x + '°.', 'Ŝ1 en Ŝ3 hebben hetzelfde merkteken (één boogje).', 'Ŝ2 en Ŝ4 hebben hetzelfde merkteken (twee boogjes).']);
+};
+SKILLS.n_pap_benoem.gen = function(){
+  const a = pick([4, 5, 6, 7]), b = pick([3, 4, 5]);
+  const P = [120, 60], Q = [120 + 4.2*PX, 60], R = [Q[0] - 0.5*a*PX, 60 + Math.sqrt(Math.max(0, (a*PX)**2 - (0.5*a*PX)**2))];
+  const T = [P[0] - b*PX, 60];
+  let s = ln([T[0]-25, 60], [Q[0]+40, 60]) + dot(P, 'P', -4, -8) + dot(Q, 'Q', -4, -8) + dot(T, 'T', -4, -8);
+  const dPR = [R[0]-P[0], R[1]-P[1]], l = Math.hypot(...dPR); s += ln(P, [P[0]+dPR[0]/l*(l+45), P[1]+dPR[1]/l*(l+45)]) + dot(R, 'R', 8, 6);
+  s += ln(Q, R, 'stroke="var(--tq)" stroke-width="2.4"') + tick(Q, R, 1) + txt([(Q[0]+R[0])/2+14, (Q[1]+R[1])/2], `${a} cm`, 12, 'var(--accent-dark)') + txt([(T[0]+P[0])/2, 52], `${b} cm`, 12, 'var(--accent-dark)', 'middle');
+  const ex = svgWrap(Q[0] + 70, Math.max(R[1] + 60, 140), s);
+  return SCQ('Teken en benoem.', [
+    'Zet drie punten <b>P</b>, <b>Q</b> en <b>R</b> die niet op één rechte liggen.', 'Teken de <b>rechte PQ</b>: trek ze door voorbij P en Q.', 'Teken de <b>halfrechte [PR</b>: begin in P (grenspunt) en trek ze door voorbij R.',
+    `Teken het <b>lijnstuk [QR]</b> en zorg dat het <b>${a} cm</b> lang is (verschuif R als het moet).`, `Teken op de rechte PQ, aan de andere kant van P, een punt T zodat |PT| = <b>${b} cm</b>. Zet op [QR] één streepje als merkteken.`],
+    'Hoeveel grenspunten heeft elk van deze figuren? Klik daarna op "Ik ben klaar met tekenen".', 'rechte PQ: [[0:xs]] &nbsp; halfrechte [PR: [[1:xs]] &nbsp; lijnstuk [QR]: [[2:xs]]',
+    v => { const f = [0,1,2].map((t,i) => parseNum(v[i])===t); return {ok:f.every(Boolean), fields:f}; }, 'juist is 0, 1 en 2', ex,
+    ['De rechte PQ loopt door voorbij P en Q.', 'De halfrechte [PR begint in P en loopt door voorbij R.', `Het lijnstuk [QR] is ${a} cm en stopt in Q en R.`, `T ligt op de rechte PQ, aan de andere kant van P, op ${b} cm van P.`, '[QR] heeft één streepje als merkteken.']);
+};
+SKILLS.n_pap_overbreng.gen = function(){
+  const a = pick([5, 5.6, 6.2, 7, 7.4, 8.4, 9]), L = a*PX, P = [30, 60], Q = [30+L, 60], N = [30+L/2, 60], E = [40, 140], F = [40+L/2, 140];
+  let s = ln(P, Q) + dot(P, 'P', -4, -8) + dot(Q, 'Q', -4, -8) + dot(N, 'N', -4, -8) + tick(P, N) + tick(N, Q) + Lmark(N, 0) + ln([N[0], 30], [N[0], 90], 'stroke-dasharray="5 4"');
+  s += ln(E, [E[0]+L*0.8, 140]) + dot(E, 'E', -4, 20) + dot(F, 'F', -4, 20) + tick(E, F) + arcP(E, L/2, -15, 15, 'var(--tq)') + txt([(E[0]+F[0])/2, 128], `${dec(a/2)} cm`, 12, 'var(--accent-dark)', 'middle');
+  const ex = svgWrap(Math.max(L, L*0.8 + 20) + 60, 170, s);
+  return SCQ(`Construeer een lijnstuk dat even lang is als de helft van een lijnstuk van ${dec(a)} cm.`, [
+    `Teken een lijnstuk [PQ] van <b>${dec(a)} cm</b>.`, 'Construeer het midden <b>N</b> van [PQ] (passerbogen uit P en Q, snijpunten verbinden).', 'Teken ergens anders een halfrechte [E.',
+    'Neem met je passer de lengte |PN| op (passerpunt in P, potloodpunt in N). Zet die lengte af op de halfrechte vanuit E: noem het punt F.', 'Zet merktekens: [PN], [NQ] en [EF] krijgen allemaal één streepje.'],
+    'Meet nu <b>|EF|</b> en klik daarna op "Ik ben klaar met tekenen".', '|EF| = [[0:xs]] cm', near(a/2, .1), `juist is ${dec(a/2)} cm`, ex,
+    [`[PQ] is ${dec(a)} cm lang.`, 'Ik construeerde het midden N met passerbogen (en liet ze staan).', 'Ik bracht |PN| over met de passer, zonder te meten.', '[PN], [NQ] en [EF] hebben elk één streepje.']);
+};
+SKILLS.n_pap_deel.gen = function(){
+  let k, L; do{ k = ri(2,4); L = (k+1) * pick([2, 2.5, 3]); }while(L > 14);
+  const bc = L/(k+1), ab = k*bc, A = [25, 70], C = [25 + L*PX*0.75, 70], Bp = [25 + ab*PX*0.75, 70];
+  let s = ln([10, 70], [C[0]+25, 70]) + dot(A, 'A', -4, -8) + dot(Bp, 'B', -4, -8) + dot(C, 'C', -4, -8) + txt([C[0]+20, 62], 'r', 14);
+  for(let i=1;i<=k;i++){ const x = 25 + i*bc*PX*0.75; s += ln([x, 64], [x, 76], 'stroke="var(--orange)"'); }
+  s += txt([(A[0]+Bp[0])/2, 98], `|AB| = ${dec(ab)} cm`, 12, 'var(--accent-dark)', 'middle') + txt([(Bp[0]+C[0])/2, 98], `|BC| = ${dec(bc)} cm`, 12, 'var(--accent-dark)', 'middle');
+  s += txt([20, 128], `(voorbeeld op schaal 3 : 4; ${dec(L)} cm in ${k+1} gelijke delen)`, 11, 'var(--ink-soft)');
+  const ex = svgWrap(C[0] + 50, 140, s);
+  return SCQ(`Verdeel een lijnstuk van ${dec(L)} cm.`, [
+    'Teken een rechte <b>r</b> en duid er een punt <b>A</b> op aan.', `Duid op r een punt <b>C</b> aan zodat |AC| = <b>${dec(L)} cm</b>.`,
+    `Duid tussen A en C een punt <b>B</b> aan zodat [AB] <b>${['','','dubbel','drie keer','vier keer'][k]} zo lang</b> is als [BC]. Tip: verdeel ${dec(L)} cm eerst in ${k+1} gelijke delen.`, 'Schrijf de lengtes bij [AB] en [BC].'],
+    'Hoe lang zijn [AB] en [BC]? Klik daarna op "Ik ben klaar met tekenen".', '|AB| = [[0:xs]] cm &nbsp; |BC| = [[1:xs]] cm', nearN([ab, bc], .1), `juist is |AB| = ${dec(ab)} cm en |BC| = ${dec(bc)} cm`, ex,
+    [`|AC| is precies ${dec(L)} cm.`, 'B ligt tussen A en C, op de rechte r.', `Ik heb de lengtes ${dec(ab)} cm en ${dec(bc)} cm erbij geschreven.`]);
+};
+SKILLS.n_pap_groot.gen = function(){
+  const x = pick([200, 220, 230, 240, 250, 260, 290, 300, 315]), y = 360 - x, O = [150, 110];
+  let s = ln(O, [O[0]+130, O[1]]) + ln(O, [O[0]+130*dirv(y)[0], O[1]+130*dirv(y)[1]]) + dot(O, 'O', -18, 16) + dot([O[0]+115, O[1]], 'A', -4, 20) + dot([O[0]+115*dirv(y)[0], O[1]+115*dirv(y)[1]], 'B', 8, 0);
+  s += arcP(O, 26, 0, y, 'var(--tq)') + txt([O[0]+44*dirv(y/2)[0], O[1]+44*dirv(y/2)[1]+4], `${y}°`, 12, 'var(--accent-dark)', 'middle');
+  s += arcP(O, 40, y, 360, 'var(--orange)', 2.2) + txt([O[0]+60*dirv(y + x/2)[0], O[1]+60*dirv(y + x/2)[1]+4], `${x}°`, 13, 'var(--accent-dark)', 'middle');
+  const ex = svgWrap(300, 220, s);
+  return SCQ(`Teken een hoek van ${x}°.`, [
+    `Bereken eerst: 360° − ${x}° = ? Die hoek is kleiner dan 180°, die kan je met je geodriehoek tekenen.`, 'Teken een halfrechte [OA. Teken met je geodriehoek de kleine hoek AO&#770;B die je net berekende.',
+    `De hoek van <b>${x}°</b> is de <b>andere</b> kant: het gebied buiten de kleine hoek. Duid hem aan met een grote boog en schrijf ${x}° erbij.`, 'Zet bij de kleine hoek een klein boogje en schrijf ook zijn grootte erbij.'],
+    'Hoe groot is de kleine hoek die je getekend hebt? Klik daarna op "Ik ben klaar met tekenen".', '[[0:xs]] °', near(y, 1), `juist is ${y}°`, ex,
+    [`Mijn kleine hoek is ${y}° (gemeten).`, `De grote boog loopt aan de buitenkant, en daar staat ${x}° bij.`, 'Bij de kleine hoek staat een klein boogje met zijn grootte.']);
+};
+
+const SC = r => r.frac == null ? (r.ok ? 1 : 0) : r.frac;
+const scoreOf = run => run.res.reduce((t, r) => t + SC(r), 0);
+const fmtSc = x => (Math.round(x*10)/10).toString().replace('.', ',');
 /* ===================== SCHERMEN ===================== */
 const VAKKEN = [
   {id:'wis', name:'Wiskunde', ic:'calc', ready:true, desc:'Diagnostische module en modules 1 tot 5'},
@@ -2581,8 +2810,8 @@ function viewRun(a){
   const nextBar = el('div','pt-actions');
   const guided = typeof w2Guide==='function' && (SITE_ID==='w2' || SITE_ID==='w1') && (RUN.lvl===1 || RUN.lvl===2) && ['input','choice','multi','match','form'].includes(q.type);
   if(guided) q.guided = true;
-  renderQ(box, q, ok => {
-    res.ok = ok; RUN.res.push(res); RUN.answered = true;
+  renderQ(box, q, (ok, frac) => {
+    res.ok = ok; res.frac = frac == null ? (ok ? 1 : 0) : frac; RUN.res.push(res); RUN.answered = true;
     const next = el('button','btn big', RUN.i+1 < n ? 'Volgende vraag →' : 'Bekijk mijn resultaat'); next.type='button';
     next.addEventListener('click', () => { RUN.i++; if(RUN.i >= n) finishLevel(); else { RUN.answered = false; VIEW = {name:'run', mod:RUN.mod}; render(); window.scrollTo({top:0, behavior:'smooth'}); } });
     if(!ok && sk.story && STORY[sk.story.les] && STORY[sk.story.les][sk.story.sec]){
@@ -2606,26 +2835,26 @@ function viewRun(a){
   a.append(stop);
 }
 function finishLevel(){
-  RUN.done = true; const m = modById(RUN.mod), n = RUN.items.length, score = RUN.res.filter(r => r.ok).length, p = score/n;
+  RUN.done = true; const m = modById(RUN.mod), n = RUN.items.length, score = scoreOf(RUN), p = score/n;
   const st = lp(RUN.mod, RUN.lvl); st.tries++; st.sec += RUN.sec; st.best = Math.max(st.best, p); if(p >= passOf(RUN.lvl) - 1e-9) st.passed = true; saveS();
-  const wrong = [...new Set(RUN.res.filter(r => !r.ok).map(r => r.skill))];
+  const wrong = [...new Set(RUN.res.filter(r => SC(r) < .5).map(r => r.skill))];
   sendRow({NAAM:S.name, VAK:vakName(m), MODULE:modFull(m), LEVEL:`${typeof RUN.lvl==='number' ? 'Level '+RUN.lvl+' '+(isGes(m) ? GESLVL[RUN.lvl] : LVLNAME[RUN.lvl]) : LVLTITLE(RUN.lvl)}${RUN.retry?' (herkansing)':''}`,
-    SCORE:`${score}/${n} (${Math.round(p*100)}%)`, TIJD:(Math.round(RUN.sec/6)/10).toString().replace('.',','), HERHALEN: wrong.map(s => SKILLS[s].name).join('; ') || '-',
+    SCORE:`${fmtSc(score)}/${n} (${Math.round(p*100)}%)`, TIJD:(Math.round(RUN.sec/6)/10).toString().replace('.',','), HERHALEN: wrong.map(s => SKILLS[s].name).join('; ') || '-',
     RESULTAAT: p >= passOf(RUN.lvl) - 1e-9 ? 'begrepen' : p >= .6 ? 'bijna' : 'nog niet'});
   if(typeof w2After==='function') w2After(m, p, RUN);
   VIEW = {name:'result', mod:RUN.mod}; render(); window.scrollTo({top:0, behavior:'smooth'});
 }
 function viewResult(a){
-  const m = modById(RUN.mod), n = RUN.items.length, score = RUN.res.filter(r => r.ok).length, p = score/n, passed = p >= passOf(RUN.lvl) - 1e-9;
+  const m = modById(RUN.mod), n = RUN.items.length, score = scoreOf(RUN), p = score/n, passed = p >= passOf(RUN.lvl) - 1e-9;
   const num = typeof RUN.lvl==='number';
   if(typeof w2Result==='function' && w2Result(a, m, p)) return;
   setHeader(vakName(m) + ' · ' + modLabel(m), LVLTITLE(RUN.lvl), 'resultaat');
   a.append(head('chart', num ? `Resultaat level ${RUN.lvl} · ${isGes(m) ? GESLVL[RUN.lvl] : LVLNAME[RUN.lvl]}` : `Resultaat ${LVLTITLE(RUN.lvl).toLowerCase()} · ${m.short}`));
   const lvlTxt = passed ? (p===1 ? 'alles juist!' : 'begrepen') : p >= .6 ? 'bijna' : 'nog niet';
-  a.append(el('div','score', `<span class="big">${score} / ${n}</span><span>${Math.round(p*100)} % · geoefend: ${fmtTime(RUN.sec)}</span><span class="lvl">${lvlTxt}</span>`));
+  a.append(el('div','score', `<span class="big">${fmtSc(score)} / ${n}</span><span>${Math.round(p*100)} % · geoefend: ${fmtTime(RUN.sec)}</span><span class="lvl">${lvlTxt}</span>`));
   const c = el('div','card');
-  const per = {}; RUN.res.forEach(r => { const o = per[r.skill] || (per[r.skill] = {ok:0, n:0, fixed:false}); o.n++; if(r.ok) o.ok++; if(r.fixed) o.fixed = true; });
-  const bad = Object.keys(per).filter(s => per[s].ok < per[s].n), good = Object.keys(per).filter(s => per[s].ok === per[s].n);
+  const per = {}; RUN.res.forEach(r => { const o = per[r.skill] || (per[r.skill] = {ok:0, n:0, fixed:false}); o.n++; o.ok += SC(r); if(r.fixed) o.fixed = true; });
+  const bad = Object.keys(per).filter(s => per[s].ok / per[s].n < .5), almost = Object.keys(per).filter(s => per[s].ok / per[s].n >= .5 && per[s].ok < per[s].n), good = Object.keys(per).filter(s => per[s].ok === per[s].n);
   if(passed){
     c.append(el('div','card-head', `<h3>${p===1 ? 'Super, alles juist!' : 'Goed gedaan!'}</h3>`));
     c.append(el('p','', !num ? (RUN.lvl==='B' ? 'Je kent het bewijs. Probeer het nu ook eens volledig zelf op te schrijven op papier!' : (hasLevels(m) ? 'Je kent de theorie van deze module. De oefenlevels staan nu open!' : 'Je kent de theorie van deze module.')) : RUN.lvl < 3 ? `Je haalde minstens 80 %. Level ${RUN.lvl+1} staat nu open.` : 'Je haalde ook de verdieping. Deze module zit goed!'));
@@ -2638,6 +2867,10 @@ function viewResult(a){
     const ul = el('ul','res-list'); bad.forEach(s => { const k = SKILLS[s]; const li = el('li','nok', `<b>${k.name}</b>${per[s].fixed ? ' · <i>met de uitleg lukte de oefenvraag wel</i>' : ''}<small>${k.tip}</small><small>📖 ${k.ref}</small>`);
       if(k.story && STORY[k.story.les]){ const lb = el('button','linkbtn', `Lees in het verhaal: ${STORY[k.story.les][k.story.sec].t} →`); lb.type='button'; lb.addEventListener('click', () => go({name:'story', mod:k.story.les, sec:k.story.sec})); li.append(lb); }
       ul.append(li); }); c.append(ul);
+  }
+  if(almost.length){
+    c.append(el('p','', '<b>Bijna gekend</b> (een deel was al juist, kijk nog eens naar wat fout liep):'));
+    c.append(el('ul','res-list', almost.map(s => `<li class="part"><b>${SKILLS[s].name}</b><small>${SKILLS[s].tip}</small></li>`).join('')));
   }
   if(good.length){ c.append(el('p','', '<b>Dit kan je al:</b>')); const ul = el('ul','res-list'); good.forEach(s => ul.append(el('li','okk', `<b>${SKILLS[s].name}</b>`))); c.append(ul); }
   const act = el('div','pt-actions');
@@ -2855,7 +3088,7 @@ function w2After(m, p, run){
   NEWBADGES = Object.keys(now).filter(k => !before[k]);
   S.prog[m.id].badges = now;
   if((run.lvl==='T' || run.lvl==='B') && p < passOf(run.lvl) - 1e-9){
-    const wrong = [...new Set(run.res.filter(r => !r.ok).map(r => r.skill))];
+    const wrong = [...new Set(run.res.filter(r => SC(r) < 1).map(r => r.skill))];
     S.prog[m.id].review = run.lvl==='B' ? ['proof'] : wrong.filter(t => t.startsWith('t_'));
     if(!S.prog[m.id].review.length) S.prog[m.id].review = THEORY[m.id].slice(0, 3);
   }
@@ -2864,10 +3097,10 @@ function w2After(m, p, run){
 }
 function w2Result(a, m, p){
   if(!((RUN.lvl==='T' || RUN.lvl==='B') && p < passOf(RUN.lvl) - 1e-9)) return false;
-  const n = RUN.items.length, score = RUN.res.filter(r => r.ok).length;
+  const n = RUN.items.length, score = scoreOf(RUN);
   setHeader('Wiskunde · ' + YEAR.lab, RUN.lvl==='T' ? 'Theorie' : 'Bewijs', 'nog niet gekend');
   a.append(head('book', RUN.lvl==='T' ? 'Resultaat theorietoets' : 'Resultaat bewijs'));
-  a.append(el('div','score', `<span class="big">${score} / ${n}</span><span>${Math.round(p*100)} % · geoefend: ${fmtTime(RUN.sec)}</span><span class="lvl">nog niet</span>`));
+  a.append(el('div','score', `<span class="big">${fmtSc(score)} / ${n}</span><span>${Math.round(p*100)} % · geoefend: ${fmtTime(RUN.sec)}</span><span class="lvl">nog niet</span>`));
   const c = el('div','card stop-card');
   c.append(el('div','card-head','<h3>✋ Stop! Zo kan je nog niet aan de oefeningen beginnen.</h3>'));
   c.append(el('p','', `Je haalde ${Math.round(p*100)} %, en je hebt ${RUN.lvl==='T' ? 'minstens 6 op 8 (75 %)' : 'minstens 80 %'} nodig. Zonder theorie lukken de oefeningen niet: je moet de definities, eigenschappen en rekenregels echt kennen. Daarom nemen we nu <b>samen de belangrijkste theorie door</b>. Pas daarna mag je de ${RUN.lvl==='T' ? 'theorietoets' : 'toets over het bewijs'} opnieuw maken.`));
