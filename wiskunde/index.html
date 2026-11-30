@@ -648,6 +648,15 @@ const MF = {
   }
 };
 
+/* ===================== GEEN EXAMENVRAGEN: een gegenereerde vraag die overeenkomt met een (versleutelde) lijst wordt vervangen ===================== */
+const EXN = s => String(s || '').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').replace(/&nbsp;|\s+/g, '').replace(/[−–—]/g, '-').replace(/[·•∙×]/g, '*').replace(/÷/g, ':').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/g, c => '^' + '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).replace(/\^-\^/g,'^-').replace(/,/g, '.').toLowerCase();
+const EXAM_H = {3:new Set([131273069, 2849707052]),4:new Set([1808841119, 2205462523, 4220388224, 2018112497, 1052048589, 1235960000, 2054281683, 596438331]),5:new Set([3936192809, 2147888936, 2531673993, 2241453658, 2361069534, 2779760652, 4015838148, 2323175858, 3857919613, 3142081756, 3778096932, 3706987150, 1831507063, 1831507063]),6:new Set([3108997272, 3181389292, 3421778928, 3955889019, 1776977470, 295669394, 4196263373, 1414268352, 3712955251, 4038559078, 893697192]),7:new Set([2909602511, 1632198539, 1651464100, 228580191, 4214873683, 844137223, 3223847693, 1286377698, 2295787628, 3338784254, 2196545269, 3090973254, 2677249857, 2982245411, 1245502398, 1678671168, 768381754]),8:new Set([1034973704, 1304990560, 3203226788, 2871282658, 1868971873, 3379531863, 1511625756, 3388100701, 1249628405, 1955288947, 2047043361, 66664151, 4241402727, 2599575148, 2146061554, 4179804746, 3881943861, 2592797525]),9:new Set([4135381584, 1390249613, 3855923961, 548777744, 694566025, 2987590098, 2246493655, 2835603230, 1943230650, 3156520286]),10:new Set([3354388692, 1731109575, 1005717553, 2648267519, 3276253729, 3993522977, 4054831332, 567775986, 3268300661, 267026876, 3495290383]),11:new Set([85987354, 3133179962, 1808088002, 1240944843, 1699464859, 2750297393]),12:new Set([1843554471, 3443144043, 2779283510, 1474676567]),13:new Set([3071714769, 2178838362, 1900406655, 2168560848, 997430119]),14:new Set([140849171]),15:new Set([1703811871, 3791668395, 1627232344, 1406942597, 3890510715, 3756477152]),17:new Set([2697066609, 2632938310, 3610781983, 931221036, 1017871089]),19:new Set([808799705, 3952359139, 703026118]),24:new Set([3050961806])};
+
+const FNV = s => { let h = 0x811c9dc5 ^ 0x5a17; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
+const examLike = q => { if(!q) return false; const t = EXN((q.html || '') + ' ' + (q.tpl || ''));
+  for(const L in EXAM_H){ const set = EXAM_H[L], n = +L; for(let i = 0; i + n <= t.length; i++) if(set.has(FNV(t.substr(i, n)))) return true; } return false; };
+function genSafe(sk){ let q; for(let i = 0; i < 40; i++){ q = sk.gen(); if(!examLike(q)) return q; } return q; }
+
 /* ===================== ICONEN ===================== */
 const ICONS = {
   home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -818,7 +827,7 @@ SKILLS.d_word = {name:'Vraagstukken met gehele getallen', ref:'Diagnostische mod
     const t = ri(1,5);
     if(t===1){ const a = nz(-20,20), b = nz(-20,20), x = a-b; return {type:'input', html:`Welk getal werd van <b>${mn(a)}</b> afgetrokken als het verschil <b>${mn(b)}</b> is?`, fields:'[[0:xs]]', check:isInt(x), sol:`${mn(a)} − x = ${mn(b)}, dus x = ${mn(a)} − ${pn(b)} = <b>${mn(x)}</b>. Controle: ${mn(a)} − ${pn(x)} = ${mn(b)}.`}; }
     if(t===2){ const s = ri(-9,-1), w = ri(4,14), r = s+w; return {type:'input', html:`'s Ochtends is het <b>${mn(s)} °C</b>. Tegen de middag is het <b>${w} graden</b> warmer. Hoeveel graden is het dan?`, fields:'[[0:xs]] °C', check:isInt(r), sol:`${mn(s)} + ${w} = <b>${mn(r)} °C</b>`}; }
-    if(t===3){ const d = -ri(12,30), u = ri(4,10), r = d+u; return {type:'input', html:`Een duiker zwemt op een diepte van <b>${mn(d)} m</b>. Hij stijgt <b>${u} m</b>. Op welke diepte zit hij dan?`, fields:'[[0:xs]] m', check:isInt(r), sol:`${mn(d)} + ${u} = <b>${mn(r)} m</b>`}; }
+    if(t===3){ const d = -ri(12,30), u = ri(4,10), r = d+u; return {type:'input', html:`Een onderzeeër vaart op een diepte van <b>${mn(d)} m</b>. Hij stijgt <b>${u} m</b>. Op welke diepte zit hij dan?`, fields:'[[0:xs]] m', check:isInt(r), sol:`${mn(d)} + ${u} = <b>${mn(r)} m</b>`}; }
     if(t===4){ const f = nz(-9,-2), g = nz(-9,9), p = f*g; return {type:'input', html:`Het product van twee getallen is <b>${mn(p)}</b>. Eén factor is <b>${mn(f)}</b>. Wat is de andere factor?`, fields:'[[0:xs]]', check:isInt(g), sol:`${mn(f)} · x = ${mn(p)}, dus x = ${mn(p)} : ${pn(f)} = <b>${mn(g)}</b>.`}; }
     const h = ri(8,20), tk = ri(3,12), r = h+tk; return {type:'input', html:`Finn heeft <b>${h} euro</b> en wil een T-shirt kopen. Hij komt <b>${tk} euro</b> te kort. Hoeveel kost het T-shirt?`, fields:'[[0:xs]] euro', check:isInt(r), sol:`${h} + ${tk} = <b>${r} euro</b>`};
   }};
@@ -1304,10 +1313,10 @@ window.registreerModule = m => { LEG[m.id] = m; };
           { id: 'v08', titel: 'Vlinderdiagram', type: 'sleep', hulp: ['veelvoud'], vraag: 'Plaats de getallen in het vlinderdiagram van 3ℕ en 4ℕ.',
             vakken: ['alleen in 3ℕ', 'in 3ℕ ∩ 4ℕ', 'alleen in 4ℕ'], items: [['9', 0], ['15', 0], ['21', 0], ['0', 1], ['12', 1], ['24', 1], ['36', 1], ['8', 2], ['16', 2], ['20', 2]],
             uitleg: 'De doorsnede 3ℕ ∩ 4ℕ bevat de getallen die zowel een veelvoud van 3 als van 4 zijn: 0, 12, 24, 36, … Dat zijn de veelvouden van 12.' },
-          { id: 'v09', titel: 'kgv door opsomming', type: 'stappen', hulp: ['kgv'], vraag: 'Bepaal kgv (12, 18) door opsomming.',
-            stappen: ['12ℕ = {0, 12, 24, [[a]], 48, 60, [[b]], …}', '18ℕ = {0, 18, [[c]], 54, [[d]], …}', 'Het kleinste gemeenschappelijke veelvoud dat niet nul is: kgv (12, 18) = [[k]]'],
-            velden: { a: G(36, { w: 3 }), b: G(72, { w: 3 }), c: G(36, { w: 3 }), d: G(72, { w: 3 }), k: G(36, { w: 3 }) },
-            uitleg: 'De gemeenschappelijke veelvouden zijn 0, 36, 72, … Het kleinste dat niet nul is, is 36.' },
+          { id: 'v09', titel: 'kgv door opsomming', type: 'stappen', hulp: ['kgv'], vraag: 'Bepaal kgv (14, 21) door opsomming.',
+            stappen: ['14ℕ = {0, 14, 28, [[a]], 56, 70, [[b]], …}', '21ℕ = {0, 21, [[c]], 63, [[d]], …}', 'Het kleinste gemeenschappelijke veelvoud dat niet nul is: kgv (14, 21) = [[k]]'],
+            velden: { a: G(42, { w: 3 }), b: G(84, { w: 3 }), c: G(42, { w: 3 }), d: G(84, { w: 3 }), k: G(42, { w: 3 }) },
+            uitleg: 'De gemeenschappelijke veelvouden zijn 0, 42, 84, … Het kleinste dat niet nul is, is 42.' },
           { id: 'v10', titel: 'ggd door opsomming', type: 'stappen', hulp: ['ggd'], vraag: 'Bepaal ggd (18, 24) door opsomming.',
             stappen: ['del 18 = {1, 2, 3, [[a]], [[b]], 18}', 'del 24 = {1, 2, 3, 4, [[c]], 8, [[d]], 24}', 'De gemeenschappelijke delers zijn 1, 2, 3 en [[e]]', 'ggd (18, 24) = [[g]]'],
             velden: { a: G(6, { w: 3 }), b: G(9, { w: 3 }), c: G(6, { w: 3 }), d: G(12, { w: 3 }), e: G(6, { w: 3 }), g: G(6, { w: 3 }) },
@@ -1824,6 +1833,151 @@ window.registreerModule = m => { LEG[m.id] = m; };
   });
 })();
 
+/* ===================== AANVULLINGEN 1STE JAAR (controle tegen de examenleerstof; nooit examenvragen zelf) ===================== */
+const isPrime = n => n > 1 && [...Array(Math.floor(Math.sqrt(n)) + 1).keys()].slice(2).every(k => n % k);
+const pfac = n => { const f = {}; let m = n; for(let p = 2; m > 1; p++) while(m % p === 0){ f[p] = (f[p]||0) + 1; m /= p; } return f; };
+const pfacH = f => Object.keys(f).map(p => f[p] > 1 ? `${p}<sup>${f[p]}</sup>` : p).join(' · ');
+/* ---- M01 ---- */
+SKILLS.n_priemf = {name:'Ontbinden in priemfactoren', ref:'M01 · 4 Veelvouden en delers', tip:'Deel telkens door het kleinste priemgetal dat past (2, 3, 5, 7 …) tot je 1 overhoudt. Noteer gelijke factoren als macht.',
+  gen(){ let n; do{ n = pick([2,2,2,3,3,5,7]) * pick([2,3,5,6,10,4,9]) * pick([2,3,5,6,7,4]); }while(n < 40 || n > 400 || isPrime(n));
+    const f = pfac(n);
+    if(Math.random() < .35){ const ds = [4,6,8,9,12,15,18,20,25,27]; const d = pick(ds), fd = pfac(d), ok = Object.keys(fd).every(p => (f[p]||0) >= fd[p]);
+      return {type:'choice', html:`${n} = ${pfacH(f)}. Is <b>${n}</b> deelbaar door <b>${d}</b>? Kijk naar de priemfactoren.`, opts:[['ja','ja'],['nee','neen']], ans:ok?'ja':'nee',
+        sol:`${d} = ${pfacH(fd)}. ${ok ? `Al die priemfactoren zitten in ${n}: <b>ja</b>, ${n} : ${d} = ${n/d}.` : `Niet al die priemfactoren zitten (vaak genoeg) in ${n}: <b>neen</b>.`}`}; }
+    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Noteer gelijke factoren als macht (bv. 2<sup>3</sup> · 5).`, fields:`${n} = [[0:wide]]`, math:{fr:false, pow:true},
+      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙×x*]/gi,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2³ · 3 · 5 (gebruik · tussen de factoren).'};
+        let prod = 1, allP = true; t.split('*').forEach(x => { const [b, e] = x.split('^').map(Number); if(!isPrime(b)) allP = false; prod *= b ** (e || 1); });
+        if(prod !== n) return {ok:false}; if(!allP) return {ok:false, info:true, msg:'Het product klopt, maar niet alle factoren zijn priemgetallen. Ontbind verder.'}; return {ok:true}; },
+      sol:`${n} = <b>${pfacH(f)}</b>`}; }};
+SKILLS.n_kenmerk = {name:'Kenmerken van deelbaarheid', ref:'M01 · 4 Veelvouden en delers', tip:'Door 2: laatste cijfer even. Door 3 / 9: som van de cijfers deelbaar door 3 / 9. Door 4: getal gevormd door de laatste twee cijfers. Door 5: eindigt op 0 of 5. Door 6: door 2 én door 3. Door 10: eindigt op 0.',
+  gen(){ let n; do{ n = ri(102, 9998) * pick([1,1,2,3,4,6]); }while(n > 30000); const D = [2,3,4,5,6,9,10];
+    const ok = D.filter(d => n % d === 0), sum = String(n).split('').reduce((a,b) => a + +b, 0);
+    return {type:'multi', html:`Door welke getallen is <b>${n.toLocaleString('nl-BE').replace(/\./g,' ')}</b> deelbaar? Duid alle juiste aan. (Gebruik de kenmerken, niet je rekentoestel.)`, opts:D.map(d => [String(d), String(d)]), answers:ok.map(String),
+      sol:`Som van de cijfers: ${sum}. Laatste twee cijfers: ${String(n).slice(-2)}. Deelbaar door: <b>${ok.join(', ') || 'geen enkel'}</b>.`}; }};
+/* ---- M05 ---- */
+SKILLS.n_ontbr = {name:'Het ontbrekende getal zoeken', ref:'M05 · 3 en 4 Hoofdbewerkingen in ℤ', tip:'Gebruik de omgekeerde bewerking: … + a = b → … = b − a; a − … = b → … = a − b; … · a = b → … = b : a.',
+  gen(){ let t, a, b, r;
+    do{ t = ri(1,4); r = nz(-40,40);
+      if(t===1){ a = nz(-50,50); b = r + a; } if(t===2){ a = nz(-40,40); b = a - r; } if(t===3){ a = nz(-12,12); r = nz(-12,12); b = r * a; } if(t===4){ r = nz(-9,9); b = r * nz(-9,9); a = b / r; if(Math.abs(a)===1) a = 0; }
+    }while(a===0);
+    const H = {1:`… + ${pn(a)} = ${mn(b)}`, 2:`${mn(a)} − … = ${mn(b)}`, 3:`… · ${pn(a)} = ${mn(b)}`, 4:`${mn(a*r)} : … = ${mn(a)}`}[t];
+    const ans = t===4 ? r : r, S = {1:`… = ${mn(b)} − ${pn(a)} = <b>${mn(r)}</b>`, 2:`… = ${mn(a)} − ${pn(b)} = <b>${mn(r)}</b>`, 3:`… = ${mn(b)} : ${pn(a)} = <b>${mn(r)}</b>`, 4:`… = ${mn(a*r)} : ${pn(a)} = <b>${mn(r)}</b>`}[t];
+    return {type:'input', html:`Vul het ontbrekende getal in: <span class="stmt">${H}</span>`, fields:'… = [[0:xs]]', check:isInt(ans), sol:S}; }};
+SKILLS.n_slim = {name:'Slim rekenen met de eigenschappen', ref:'M05 · 5 Eigenschappen van de hoofdbewerkingen', tip:'99 · 23 = (100 − 1) · 23 = 2300 − 23. Zoek getallen die samen een rond getal geven: 25 · 4 = 100, 17 + 3 = 20.',
+  gen(){ const t = ri(1,3);
+    if(t===1){ let b, c; do{ b = pick([99, 101, 98, 999, 201, 299]); c = ri(12, 68); }while(false); const r = b*c, rd = Math.round(b/100)*100, d = b - rd;
+      return {type:'input', html:`Reken slim uit (zonder rekentoestel): <span class="stmt">${b} · ${c}</span>`, fields:'= [[0:md]]', check:isInt(r), sol:`(${rd} ${d<0?'−':'+'} ${Math.abs(d)}) · ${c} = ${rd*c} ${d<0?'−':'+'} ${Math.abs(d)*c} = <b>${r}</b> (distributiviteit)`}; }
+    if(t===2){ const a = pick([25, 4, 50, 2, 20, 5]), b = {25:4, 4:25, 50:2, 2:50, 20:5, 5:20}[a], c = nz(-15,15), r = a*b*c;
+      return {type:'input', html:`Reken slim uit: <span class="stmt">${a} · ${pn(c)} · ${b}</span>`, fields:'= [[0:md]]', check:isInt(r), sol:`Wissel de factoren (commutatief): ${a} · ${b} · ${pn(c)} = ${a*b} · ${pn(c)} = <b>${mn(r)}</b>`}; }
+    let a, b, c; do{ a = ri(11, 89); b = ri(11, 89); c = (Math.ceil((a)/10)*10) - a; }while(c===0); const r = a + b + c;
+    return {type:'input', html:`Reken slim uit: <span class="stmt">${a} + ${b} + ${c}</span>`, fields:'= [[0:md]]', check:isInt(r), sol:`Tel eerst ${a} + ${c} = ${a+c} (commutatief en associatief): ${a+c} + ${b} = <b>${r}</b>`}; }};
+SKILLS.n_tabel = {name:'Rekenen met letters in ℤ', ref:'M05 · 3 en 4 Hoofdbewerkingen in ℤ', tip:'Vervang de letters door de getallen. Zet negatieve getallen tussen haakjes. −a is het tegengestelde van a.',
+  gen(){ let a, b; do{ a = nz(-9,9); b = nz(-9,9); }while(false);
+    const E = [['a + b', a+b, `${mn(a)} + ${pn(b)}`], ['a − b', a-b, `${mn(a)} − ${pn(b)}`], ['a · b', a*b, `${mn(a)} · ${pn(b)}`], ['−a − b', -a-b, `${mn(-a)} − ${pn(b)}`], ['−a · b', -a*b, `${mn(-a)} · ${pn(b)}`], ['a − (−b)', a+b, `${mn(a)} − ${pn(-b)}`], ['−(a + b)', -(a+b), `−(${mn(a+b)})`], ['b − a', b-a, `${mn(b)} − ${pn(a)}`]];
+    const [e, r, w] = pick(E); return {type:'input', html:`a = ${mn(a)} en b = ${mn(b)}. Bereken <span class="stmt">${e}</span>`, fields:'= [[0:xs]]', check:isInt(r), sol:`${w} = <b>${mn(r)}</b>`}; }};
+SKILLS.n_waar = {name:'Waar of niet waar? Voorbeeld en tegenvoorbeeld', ref:'M05 · 3 en 4 Hoofdbewerkingen in ℤ', tip:'Eén tegenvoorbeeld is genoeg om te tonen dat een uitspraak niet waar is.',
+  gen(){ const L = [['De som van twee negatieve gehele getallen is altijd negatief.', true, '(−2) + (−5) = −7: twee negatieve getallen optellen geeft altijd een negatief getal.'],
+      ['Het product van twee gehele getallen is altijd groter dan elk van de twee getallen.', false, 'Tegenvoorbeeld: (−3) · 4 = −12 en −12 is kleiner dan 4.'],
+      ['Als je een geheel getal met −1 vermenigvuldigt, krijg je zijn tegengestelde.', true, '7 · (−1) = −7 en (−7) · (−1) = 7.'],
+      ['Als je bij een geheel getal een geheel getal optelt, wordt het altijd groter.', false, 'Tegenvoorbeeld: 6 + (−2) = 4 en 4 is kleiner dan 6.'],
+      ['Het quotiënt van twee negatieve gehele getallen is positief.', true, '(−12) : (−3) = 4: zelfde tekens geeft positief.'],
+      ['Het verschil van twee positieve gehele getallen is altijd positief.', false, 'Tegenvoorbeeld: 3 − 8 = −5.'],
+      ['De absolute waarde van een geheel getal is nooit negatief.', true, '|−6| = 6 en |0| = 0.'],
+      ['Als a ∈ ℤ⁻ en b ∈ ℤ⁻, dan is a · b ≥ 0.', true, 'Twee negatieve (of nul) factoren: het product is positief of nul.'],
+      ['Het tegengestelde van een geheel getal is altijd negatief.', false, 'Tegenvoorbeeld: het tegengestelde van −4 is 4.']];
+    const [h, a, w] = pick(L); return {type:'choice', html:`Waar of niet waar? <span class="stmt">${h}</span>`, opts:[['w','Waar'],['n','Niet waar']], ans:a?'w':'n', sol:w}; }};
+/* ---- M03 ---- */
+function lineSVG(labels, vals, unit){
+  const W = 340, H = 200, mn0 = Math.min(0, Math.floor(Math.min(...vals)/5)*5), mx = Math.ceil(Math.max(...vals)/5)*5 + 5, step = (W-60)/(labels.length-1), Y = v => H-30 - (v-mn0)/(mx-mn0)*(H-50); let s = '';
+  for(let y = mn0; y <= mx; y += 5){ s += `<line class="gl" x1="40" y1="${Y(y)}" x2="${W-10}" y2="${Y(y)}"/><text class="axt" x="34" y="${Y(y)+3}" text-anchor="end">${y}</text>`; }
+  s += `<polyline fill="none" stroke="var(--tq)" stroke-width="2.5" points="${vals.map((v,i) => `${45+i*step},${Y(v)}`).join(' ')}"/>`;
+  vals.forEach((v,i) => { s += `<circle cx="${45+i*step}" cy="${Y(v)}" r="3.5" fill="var(--orange)"/><text class="axt" x="${45+i*step}" y="${H-12}" text-anchor="middle">${labels[i]}</text>`; });
+  s += `<text class="axt" x="8" y="12">${unit}</text>`;
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" width="${W+20}" role="img" aria-label="lijndiagram">${s}</svg>`;
+}
+SKILLS.n_lijn = {name:'Lijndiagram aflezen en interpreteren', ref:'M03 · 2 Gegevens in tabellen en diagrammen', tip:'Lees elk punt af op de verticale as. Een stijging of daling = het verschil tussen twee punten.',
+  gen(){ const C = pick([['Aantal bezoekers van het zwembad (in honderdtallen)', ['ma','di','wo','do','vr','za','zo'], 'honderdtallen', 5, 40], ['Neerslag per maand (in mm)', ['jan','feb','mrt','apr','mei','jun'], 'mm', 10, 80], ['Aantal verkochte ijsjes', ['ma','di','wo','do','vr','za'], 'aantal', 5, 60]]);
+    let vals; do{ vals = C[1].map(() => ri(C[3], C[4])); }while(new Set(vals).size < vals.length);
+    const fig = lineSVG(C[1], vals, C[2]), d = vals.slice(1).map((v,i) => v - vals[i]), t = ri(1,3);
+    if(t===1){ const i = d.indexOf(Math.max(...d)); return {type:'choice', fig, html:`${C[0]}. Tussen welke twee opeenvolgende momenten is de <b>stijging</b> het grootst?`, opts:d.map((_,k) => [String(k), `${C[1][k]} → ${C[1][k+1]}`]), ans:String(i), sol:`De stijgingen: ${d.map((x,k) => `${C[1][k]}→${C[1][k+1]}: ${x>0?'+':''}${mn(x)}`).join(', ')}. De grootste is <b>${C[1][i]} → ${C[1][i+1]}</b> (+${d[i]}).`}; }
+    if(t===2){ const mx = Math.max(...vals), mi = Math.min(...vals); return {type:'input', fig, html:`${C[0]}. Wat is het verschil tussen de hoogste en de laagste waarde?`, fields:'[[0:xs]]', check:isInt(mx-mi), sol:`${mx} − ${mi} = <b>${mx-mi}</b>`}; }
+    const i = ri(0, vals.length-1); return {type:'input', fig, html:`${C[0]}. Lees de waarde af bij <b>${C[1][i]}</b>.`, fields:'[[0:xs]]', check:near(vals[i], 1), sol:`Bij ${C[1][i]} staat het punt op <b>${vals[i]}</b>.`}; }};
+function barSVGfrom(cats, vals, y0, unit){
+  const W = 300, H = 190, top = Math.ceil(Math.max(...vals)/10)*10 + 10, bw = (W-50)/cats.length, Y = v => H-30 - (v-y0)/(top-y0)*(H-50); let s = '';
+  const st = (top - y0) / 5; for(let k=0;k<=5;k++){ const y = y0 + k*st; s += `<line class="gl" x1="40" y1="${Y(y)}" x2="${W}" y2="${Y(y)}"/><text class="axt" x="34" y="${Y(y)+3}" text-anchor="end">${Math.round(y)}</text>`; }
+  cats.forEach((c,i) => { const x = 50 + i*bw; s += `<rect x="${x}" y="${Y(vals[i])}" width="${bw-16}" height="${H-30-Y(vals[i])}" fill="var(--tq)" rx="3"/><text class="axt" x="${x+(bw-16)/2}" y="${H-14}" text-anchor="middle">${c}</text>`; });
+  s += `<line class="ax" x1="40" y1="${H-30}" x2="${W}" y2="${H-30}"/><text class="axt" x="8" y="12">${unit}</text>`;
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" width="${W+20}" role="img" aria-label="staafdiagram">${s}</svg>`;
+}
+SKILLS.n_misleid = {name:'Misleidende grafieken', ref:'M03 · 3 Data interpreteren', tip:'Kijk altijd waar de verticale as begint. Begint ze niet bij 0, dan lijken verschillen veel groter dan ze zijn.',
+  gen(){ if(Math.random() < .6){ const a = ri(84, 92)*10, b = a + ri(3, 6)*10, y0 = Math.floor(a/100)*100 - 0 + (a % 100 > 40 ? 0 : -100) + 0; const lo = Math.min(a - 40, y0 + 0);
+      const base = Math.floor((a - 30)/10)*10, fig = barSVGfrom(['2025','2026'], [a, b], base, 'leden'), ratio = (b - base)/(a - base);
+      return {type:'choice', fig, html:`De voorzitter van de sportclub toont deze grafiek: "Ons aantal leden is <b>meer dan verdubbeld</b>!" Klopt dat?`, opts:[['n','Niet waar'],['w','Waar']], ans:'n',
+        sol:`Kijk naar de verticale as: ze begint bij ${base}, niet bij 0. Daardoor lijkt de tweede staaf ${dec(ratio,1)} keer zo hoog. In werkelijkheid ging het van ${a} naar ${b} leden: dat is maar ${dec((b-a)/a*100,0)} % meer.`}; }
+    const s = ri(20, 60), k = ri(10, 30), m = ri(4, 6); const L = [
+      {h:`Jana spaart elke maand ${k} euro bij. Haar spaargeld na ${m} maanden is dan …`, o:[['a',`${s + m*k} euro (als ze met ${s} euro begon)`],['b',`${s * 2 ** m} euro (als ze met ${s} euro begon)`]], a:'a', sol:`Elke maand evenveel erbij: ${s} + ${m} · ${k} = <b>${s + m*k}</b> euro. Dat is een rechte lijn in een lijndiagram.`},
+      {h:'Een lijndiagram van spaargeld stijgt <b>elke maand even sterk</b>. Wat weet je dan?', o:[['a','Er komt elke maand hetzelfde bedrag bij.'],['b','Het spaargeld verdubbelt elke maand.'],['c','Het spaargeld blijft gelijk.']], a:'a', sol:'Een rechte, stijgende lijn: elke maand komt er <b>evenveel</b> bij.'}];
+    const it = pick(L); return {type:'choice', html:it.h, opts:it.o, ans:it.a, sol:it.sol}; }};
+SKILLS.n_ontbrdata = {name:'Een ontbrekend getal bij centrummaten', ref:'M03 · 3 Data interpreteren', tip:'Mediaan: rangschik eerst. Variatiebreedte: grootste − kleinste. Gemiddelde: som = gemiddelde · aantal.',
+  gen(){ const t = ri(1,3);
+    if(t===1){ let m, g; do{ m = ri(5, 15); g = shuffle([m - ri(1,4), m - ri(1,4), m + ri(1,4), m + ri(1,4)]); }while(g.includes(m) || new Set(g).size < 4 || g.some(x => x < 0));
+      return {type:'input', html:`Vul aan met één natuurlijk getal: van de getallen <b>${g.join(', ')}</b> en <b>…</b> is <b>${m}</b> de mediaan.`, fields:'… = [[0:xs]]', check:isInt(m), sol:`Er zijn 5 getallen; de mediaan is het 3e na rangschikken. Twee getallen liggen onder ${m}, twee erboven: het ontbrekende getal moet zelf <b>${m}</b> zijn.`}; }
+    if(t===2){ let g, V; do{ g = [ri(4,12), ri(4,12), ri(4,12)]; V = ri(9, 14); }while(new Set(g).size < 3 || (Math.max(...g) - Math.min(...g)) >= V); const lo = Math.min(...g), hi = Math.max(...g), ans = [lo + V, hi - V].filter(x => x >= 0);
+      return {type:'input', html:`Vul aan met één natuurlijk getal: van de getallen <b>${g.join(', ')}</b> en <b>…</b> is <b>${V}</b> de variatiebreedte.`, fields:'… = [[0:xs]]', check:isOneOf(ans), sol:`Nu is de variatiebreedte ${hi} − ${lo} = ${hi-lo}. Het nieuwe getal moet het maximum of minimum worden: ${lo} + ${V} = <b>${lo+V}</b>${hi - V >= 0 ? ` (of ${hi} − ${V} = <b>${hi-V}</b>)` : ''}.`}; }
+    let g, m, x; do{ g = [ri(2,14), ri(2,14), ri(2,14)]; m = ri(5, 11); x = 4*m - g.reduce((a,b)=>a+b,0); }while(x < 0 || x > 20);
+    return {type:'input', html:`Vul aan met één natuurlijk getal: van de getallen <b>${g.join(', ')}</b> en <b>…</b> is <b>${m}</b> het rekenkundig gemiddelde.`, fields:'… = [[0:xs]]', check:isInt(x), sol:`Som van 4 getallen = 4 · ${m} = ${4*m}. ${4*m} − ${g.join(' − ')} = <b>${x}</b>.`}; }};
+SKILLS.n_interp = {name:'Centrummaten interpreteren', ref:'M03 · 3 Data interpreteren', tip:'Modus = vaakst. Mediaan = de helft zit eronder, de helft erboven. Gemiddelde = eerlijk verdeeld. Variatiebreedte = verschil tussen grootste en kleinste.',
+  gen(){ const C = pick([['het aantal uren sport per week van 30 leerlingen', 'uur'], ['de reistijd naar school van 26 leerlingen', 'minuten'], ['het aantal boeken dat 28 leerlingen dit jaar lazen', 'boeken']]), v = ri(3, 12), t = ri(1,4);
+    const Q = {1:['De modus', [['a',`de grootste groep leerlingen ${v} ${C[1]} heeft`],['b',`elke leerling ${v} ${C[1]} heeft`],['c',`de helft minder dan ${v} ${C[1]} heeft`],['d',`het verschil tussen twee leerlingen ${v} ${C[1]} is`]]],
+      2:['De mediaan', [['c',`de helft van de leerlingen ${v} ${C[1]} of minder heeft`],['a',`de meeste leerlingen ${v} ${C[1]} hebben`],['e',`het totaal gedeeld door het aantal ${v} ${C[1]} is`],['d',`het verschil tussen de grootste en de kleinste waarde ${v} ${C[1]} is`]]],
+      3:['De variatiebreedte', [['d',`het verschil tussen de grootste en de kleinste waarde ${v} ${C[1]} is`],['b',`elke leerling ${v} ${C[1]} heeft`],['a',`de meeste leerlingen ${v} ${C[1]} hebben`],['e',`de leerlingen gemiddeld ${v} ${C[1]} hebben`]]],
+      4:['Het gemiddelde', [['e',`als je alles eerlijk verdeelt, elke leerling ${v} ${C[1]} heeft`],['a',`de meeste leerlingen ${v} ${C[1]} hebben`],['c',`de helft van de leerlingen minder dan ${v} ${C[1]} heeft`],['d',`het verschil tussen de grootste en de kleinste waarde ${v} ${C[1]} is`]]]}[t];
+    return {type:'choice', html:`Onderzoek naar ${C[0]}. ${Q[0]} is ${v} ${C[1]}. Dit betekent dat …`, opts:shuffle(Q[1]), ans:Q[1][0][0], sol:`${Q[0]} ${v} ${C[1]} betekent: <b>${Q[1][0][1]}</b>.`}; }};
+function stripSVG(parts, cols){
+  const W = 320, n = 10, w = (W-20)/n; let s = '', k = 0; parts.forEach((p, j) => { for(let i=0;i<p;i++){ s += `<rect x="${10+k*w}" y="10" width="${w}" height="34" fill="${cols[j]}" stroke="var(--ink)" stroke-width="1"/>`; k++; } });
+  return `<svg class="fig" viewBox="0 0 ${W} 54" width="${W+20}" role="img" aria-label="strookdiagram">${s}</svg>`;
+}
+SKILLS.n_strook = {name:'Strookdiagram: procent en aantal', ref:'M03 · 2 Gegevens in tabellen en diagrammen', tip:'De hele strook is 100 %. Tel de vakjes: bij 10 vakjes is één vakje 10 %. Aantal = percentage van het totaal.',
+  gen(){ let p; do{ p = [ri(1,6), ri(1,5)]; p.push(10 - p[0] - p[1]); }while(p[2] < 1); const tot = pick([300, 500, 800, 900, 1500, 2000, 250]), cols = ['var(--tq)', 'var(--orange)', '#cfe9ea'], names = shuffle([['voetbal','blauw'],['basket','oranje'],['volley','lichtblauw']].map((x,i) => [x[0], ['blauw','oranje','lichtblauw'][i]]));
+    const i = ri(0,2), pc = p[i]*10, r = tot * pc / 100, fig = stripSVG(p, cols), nm = ['blauw','oranje','lichtblauw'][i], sport = ['zwemmen','dansen','tennis'][i];
+    if(Math.random()<.5) return {type:'input', fig, html:`Een sportclub telt ${tot} leden. De strook toont hun favoriete sport: blauw = zwemmen, oranje = dansen, lichtblauw = tennis. Hoeveel procent kiest <b>${sport}</b>?`, fields:'[[0:xs]] %', check:isInt(pc), sol:`${sport} (${nm}) heeft ${p[i]} van de 10 vakjes: <b>${pc} %</b>.`};
+    return {type:'input', fig, html:`Een sportclub telt ${tot} leden. De strook toont hun favoriete sport: blauw = zwemmen, oranje = dansen, lichtblauw = tennis. Hoeveel leden kiezen <b>${sport}</b>?`, fields:'[[0:md]] leden', check:isInt(r), sol:`${p[i]} van de 10 vakjes = ${pc} %. ${pc} % van ${tot} = ${tot} · ${pc} : 100 = <b>${r}</b>.`}; }};
+/* ---- vraagstukken (consolidatie) ---- */
+SKILLS.n_breukvr = {name:'Vraagstukken met breuken en procenten', ref:'M01 · 6 Eenvoudige breuken', tip:'Tel de delen op (gelijknamig maken). Het deel dat overblijft = 1 − wat al gedaan is. Deel van een hoeveelheid: hoeveelheid : noemer · teller.',
+  gen(){ let a, b, L; do{ a = F(ri(1,3), pick([4,5,6,8])); b = F(1, pick([3,4,5,6])); L = pick([24, 40, 48, 72, 90, 120]); }while(fval(a)+fval(b) >= 1 || L % lcm(a.d, b.d) !== 0);
+    const s = fadd(a,b), rest = F(s.d - s.n, s.d), km = L * rest.n / rest.d, t = ri(1,3), ctx = `Sem maakt een wandeltocht van ${L} km. De eerste dag wandelt hij ${fh(a)} van de tocht, de tweede dag ${fh(b)} van de tocht.`;
+    if(t===1) return {type:'input', html:`${ctx} Welk deel van de tocht heeft hij na twee dagen afgelegd?`, fields:'[[0:md]]', check:isFrac(s), sol:`${fh(a)} + ${fh(b)} = <b>${fh(s)}</b>`};
+    if(t===2) return {type:'input', html:`${ctx} Hoeveel kilometer moet hij nog wandelen?`, fields:'[[0:xs]] km', check:isDec(km), sol:`Afgelegd: ${fh(s)}. Rest: ${fh(rest)}. ${fh(rest)} van ${L} km = ${L} : ${rest.d} · ${rest.n} = <b>${dec(km)}</b> km.`};
+    const pc = Math.round(rest.n/rest.d*100); return {type:'input', html:`${ctx} Hoeveel procent van de tocht moet hij nog afleggen? Rond af op de eenheid.`, fields:'[[0:xs]] %', check:isInt(pc), sol:`Rest: ${fh(rest)} = ${dec(rest.n/rest.d*100,2)} % ≈ <b>${pc} %</b>.`}; }};
+SKILLS.n_stukken = {name:'Vraagstukken: verdelen in stukken', ref:'M01 · 3 Hoofdbewerkingen', tip:'Om iets in n stukken te verdelen, heb je n − 1 sneden nodig.',
+  gen(){ let n, L, mpm, s; do{ n = ri(4,9); L = n * ri(2,6); s = ri(3,8); mpm = n * ri(2,9); }while(false);
+    if(Math.random()<.5) return {type:'input', html:`Een plank van ${L} dm wordt in ${n} gelijke stukken gezaagd. Elke zaagsnede duurt ${s} minuten. Hoeveel minuten duurt het zagen in totaal?`, fields:'[[0:xs]] minuten', check:isInt((n-1)*s), sol:`${n} stukken → ${n-1} sneden. ${n-1} · ${s} = <b>${(n-1)*s}</b> minuten.`};
+    return {type:'input', html:`Een touw van ${L} m en ${mpm} kg wordt in ${n} gelijke stukken geknipt. Hoe zwaar is elk stuk?`, fields:'[[0:xs]] kg', check:isDec(mpm/n), sol:`${mpm} : ${n} = <b>${dec(mpm/n)}</b> kg.`}; }};
+/* ---- M02 op papier ---- */
+SKILLS.n_pap_overbreng = {name:'Op papier: een lijnstuk overbrengen met de passer', ref:'M02 · 2 Lijnstukken meten en construeren', tip:'Neem de lengte op met de passer en zet ze af op een halfrechte, zonder te meten.',
+  gen(){ const a = pick([5, 5.6, 6.2, 7, 7.4, 8.4, 9]);
+    return {type:'input', html: PAPER(`Construeer een lijnstuk dat even lang is als de helft van een lijnstuk van ${dec(a)} cm.`, [
+      `Teken een lijnstuk [PQ] van <b>${dec(a)} cm</b>.`, 'Construeer het midden <b>N</b> van [PQ] (passerbogen uit P en Q, snijpunten verbinden).',
+      'Teken ergens anders een halfrechte [E.', 'Neem met je passer de lengte |PN| op (passerpunt in P, potloodpunt in N). Zet die lengte af op de halfrechte vanuit E: noem het punt F.',
+      'Zet merktekens: [PN], [NQ] en [EF] krijgen allemaal één streepje.'], 'Meet nu <b>|EF|</b>.'), fields:'|EF| = [[0:xs]] cm', check:near(a/2, .1),
+      sol:`|EF| = |PN| = ${dec(a)} : 2 = <b>${dec(a/2)}</b> cm.`}; }};
+SKILLS.n_pap_deel = {name:'Op papier: punten op een rechte met een verhouding', ref:'M02 · 2 Lijnstukken meten', tip:'Verdeel de totale lengte in gelijke delen: bij |AB| = 2 · |BC| zijn er 3 gelijke delen.',
+  gen(){ let k, L; do{ k = ri(2,4); L = (k+1) * pick([2, 2.5, 3]); }while(L > 14);
+    const bc = L/(k+1), ab = k*bc;
+    return {type:'input', html: PAPER(`Verdeel een lijnstuk van ${dec(L)} cm.`, [
+      'Teken een rechte <b>r</b> en duid er een punt <b>A</b> op aan.', `Duid op r een punt <b>C</b> aan zodat |AC| = <b>${dec(L)} cm</b>.`,
+      `Duid tussen A en C een punt <b>B</b> aan zodat [AB] <b>${['','','dubbel','drie keer','vier keer'][k]} zo lang</b> is als [BC]. Tip: verdeel ${dec(L)} cm eerst in ${k+1} gelijke delen.`,
+      'Schrijf de lengtes bij [AB] en [BC].'], 'Hoe lang zijn [AB] en [BC]?'), fields:'|AB| = [[0:xs]] cm &nbsp; |BC| = [[1:xs]] cm', check:nearN([ab, bc], .1),
+      sol:`${dec(L)} : ${k+1} = ${dec(bc)} cm per deel. |AB| = ${k} · ${dec(bc)} = <b>${dec(ab)}</b> cm en |BC| = <b>${dec(bc)}</b> cm.`}; }};
+SKILLS.n_pap_groot = {name:'Op papier: een hoek groter dan 180° tekenen', ref:'M02 · 4 Hoeken meten en tekenen', tip:'Een hoek groter dan 180°: teken eerst de hoek die samen met hem 360° vormt, of tel bij 180° nog iets bij.',
+  gen(){ const x = pick([200, 220, 230, 240, 250, 260, 290, 300, 315]);
+    return {type:'input', html: PAPER(`Teken een hoek van ${x}°.`, [
+      `Bereken eerst: 360° − ${x}° = ? Die hoek is kleiner dan 180°, die kan je met je geodriehoek tekenen.`,
+      'Teken een halfrechte [OA. Teken met je geodriehoek de kleine hoek A&#770;OB die je net berekende.',
+      `De hoek van <b>${x}°</b> is de <b>andere</b> kant: het gebied buiten de kleine hoek. Duid hem aan met een grote boog en schrijf ${x}° erbij.`,
+      'Zet bij de kleine hoek een klein boogje en schrijf ook zijn grootte erbij.'], 'Hoe groot is de kleine hoek die je getekend hebt?'), fields:'[[0:xs]] °', check:near(360 - x, 1),
+      sol:`De twee hoeken vormen samen een volle hoek: 360° − ${x}° = <b>${360-x}</b>°.`}; }};
+
 /* ===================== WISKUNDE 1STE JAAR (Nando 1) =====================
    M01 en M02: vragen uit de bestaande oefensite (legacy_m01.js, legacy_m02.js), omgezet naar deze motor.
    M03 en M05: nieuwe generatoren. M04: consolidatie van M01 t.e.m. M03. */
@@ -2082,7 +2236,9 @@ topic('m01','deler','Veelvouden, delers en priemgetallen','M01 · 4 Veelvouden e
   {c:'[[0]] is een veelvoud van elk natuurlijk getal. [[1]] is een deler van elk natuurlijk getal.', a:['0|nul','1|één'], x:['2','10']},
   {w:'1 is een priemgetal.', a:false, s:'1 heeft maar één deler.'},
   {k:'Hoe noteer je "3 is een deler van 12"?', o:['3 | 12','12 | 3','3 ∈ 12','3 ⊂ 12'], a:0},
-  {c:'De veelvouden van 4 noteer je als [[0]]. De delers van 10 noteer je als [[1]].', a:['4ℕ|4N','del 10'], x:['ℕ4','10ℕ']}]);
+  {c:'De veelvouden van 4 noteer je als [[0]]. De delers van 10 noteer je als [[1]].', a:['4ℕ|4N','del 10'], x:['ℕ4','10ℕ']},
+  {m:'Verbind het getal met het kenmerk van deelbaarheid.', p:[['deelbaar door 2','het laatste cijfer is even'],['deelbaar door 3','de som van de cijfers is deelbaar door 3'],['deelbaar door 4','het getal gevormd door de laatste twee cijfers is deelbaar door 4'],['deelbaar door 5','het laatste cijfer is 0 of 5'],['deelbaar door 9','de som van de cijfers is deelbaar door 9']]},
+  {c:'Een getal ontbinden in [[0]] betekent: schrijven als een product van priemgetallen. Een getal is deelbaar door 6 als het deelbaar is door 2 [[1]] door 3.', a:['priemfactoren','en'], x:['delers','of']}]);
 topic('m01','ggdkgv','ggd en kgv','M01 · 4 Veelvouden en delers','ggd: gemeenschappelijke priemfactoren, laagste aantal. kgv: alle priemfactoren, hoogste aantal.',[
   {c:'ggd staat voor de grootste gemeenschappelijke [[0]]. kgv staat voor het kleinste gemeenschappelijk [[1]].', a:['deler','veelvoud'], x:['factor','priemgetal']},
   {k:'Bij priemfactorisatie neem je voor de ggd …', o:['enkel de gemeenschappelijke priemfactoren, zo vaak als ze minst voorkomen','alle priemfactoren, zo vaak als ze meest voorkomen','alleen de grootste priemfactor','alle priemfactoren één keer'], a:0},
@@ -2102,6 +2258,7 @@ topic('m02','begrip','Punt, rechte, halfrechte en lijnstuk','M02 · 1 Punt, rech
   {c:'Een rechte is [[0]] begrensd. Een halfrechte is aan [[1]] kant begrensd. Een lijnstuk is aan twee kanten begrensd.', a:['niet','één'], x:['twee','altijd']},
   {c:'Een vlak noteer je met een [[0]] letter, een punt met een [[1]] en een rechte met een kleine letter.', a:['Griekse','hoofdletter'], x:['kleine','cijfer']},
   {c:'De rechte waarop een halfrechte of een lijnstuk ligt, noemen we de [[0]].', a:['drager'], x:['bissectrice','grens']},
+  {c:'Drie of meer punten die op eenzelfde rechte liggen, noemen we [[0]] punten.', a:['collineaire'], x:['evenwijdige','gelijke']},
   {k:'Door twee verschillende punten kun je … tekenen.', o:['precies één rechte','oneindig veel rechten','geen enkele rechte','precies twee rechten'], a:0},
   {w:'[AB = [BA', a:false, s:'De grenspunten zijn verschillend.'}]);
 topic('m02','meten','Meten, herleiden en construeren','M02 · 2 Lijnstukken meten','Meten tot op 1 mm. km–hm–dam–m–dm–cm–mm: maal 10 per stap. Construeren: enkel passer en liniaal.',[
@@ -2138,7 +2295,9 @@ topic('m03','data','Data en frequentie','M03 · 2 Gegevens in tabellen en diagra
   {c:'Een verzameling gegevens noemen we een [[0]] of gegevensset.', a:['dataset'], x:['diagram','tabel']}]);
 topic('m03','diagram','Diagrammen','M03 · 2 Gegevens in tabellen en diagrammen','Lijndiagram: evolutie. Staafdiagram: vergelijken. Cirkel- en strookdiagram: delen van een geheel. Dotplot: elke waarde een stip.',[
   {m:'Waarvoor gebruik je elk diagram?', p:[['lijndiagram','een evolutie in de tijd'],['staafdiagram','aantallen vergelijken'],['cirkeldiagram','delen van een geheel'],['dotplot','elke waarde als stip boven een getallenas']]},
-  {c:'Een volledige cirkel is 360°. Daarom is 1 % in een cirkeldiagram [[0]]°.', a:['3,6|3.6'], x:['36','1']}]);
+  {c:'Een volledige cirkel is 360°. Daarom is 1 % in een cirkeldiagram [[0]]°.', a:['3,6|3.6'], x:['36','1']},
+  {k:'Bij een staafdiagram begint de verticale as bij 900 in plaats van bij 0. Wat is het gevolg?', o:['De verschillen tussen de staven lijken groter dan ze zijn.','De verschillen lijken kleiner dan ze zijn.','Er verandert niets.','De staven worden juister.'], a:0},
+  {c:'Een [[0]] is een rechthoek verdeeld in delen: de hele strook is 100 %.', a:['strookdiagram'], x:['lijndiagram','dotplot']}]);
 topic('m03','centrum','Centrummaten en spreiding','M03 · 3 Data interpreteren','Gemiddelde = som : aantal. Mediaan = middelste (gerangschikt). Modus = vaakst. Variatiebreedte = max − min.',[
   {m:'Verbind de maat met de omschrijving.', p:[['rekenkundig gemiddelde','de som van alle waarden gedeeld door het aantal'],['mediaan','de middelste waarde als ze gerangschikt zijn'],['modus','de waarde die het vaakst voorkomt'],['variatiebreedte','maximum min minimum']]},
   {c:'Het gemiddelde, de mediaan en de modus zijn [[0]]. De variatiebreedte is een [[1]].', a:['centrummaten','spreidingsmaat'], x:['diagrammen','frequentie']},
@@ -2179,28 +2338,28 @@ function buildN1(){
     {id:'m01', code:'1', ic:'calc', short:'Inzicht in getallen', title:'Inzicht in getallen', desc:'Talstelsels, soorten getallen, hoofdbewerkingen, delers en veelvouden, verzamelingen, breuken.',
       know:['talstelsels en ons positiestelsel','ℕ, ℤ en ℚ en de symbolen ∈, ∉, ⊂, ⊄','de begrippen bij de hoofdbewerkingen en de deling met rest','veelvouden, delers, priemgetallen, ggd en kgv','unie, doorsnede, verschil, implicatie en equivalentie','breuken vereenvoudigen, gelijknamig maken, optellen en aftrekken'],
       levels:{1:{desc:'Basisvragen over elk deel van de module.', items:shuffle([...L1.b, 'n_ggd','n_deling','n_breuk','d_in'].slice(0, 10))},
-              2:{desc:'Nog een reeks basisvragen, met verzamelingen, ggd en kgv.', items:shuffle([...fill(L1.b, 5), 'n_verz','n_ggd','n_priem'])},
-              3:{desc:'Verdieping: moeilijkere vragen en vraagstukken.', items:shuffle([...fill(L1.v, 5), 'n_ggdword','n_ggdword'])}}},
+              2:{desc:'Nog een reeks basisvragen: verzamelingen, priemfactoren, kenmerken van deelbaarheid, ggd en kgv.', items:shuffle([...fill(L1.b, 3), 'n_verz','n_ggd','n_priemf','n_kenmerk','n_priem'])},
+              3:{desc:'Verdieping: moeilijkere vragen en vraagstukken.', items:shuffle([...fill(L1.v, 4), 'n_ggdword','n_priemf','n_breukvr'])}}},
     {id:'m02', code:'2', ic:'angle', short:'Meetkundige objecten', title:'Meetkundige objecten in het vlak', desc:'Punt, rechte, halfrechte, lijnstuk, meten, hoeken, bissectrice, verbanden tussen hoeken.',
       know:['de notaties AB, [AB, [AB] en |AB| lezen en gebruiken','lengtematen herleiden en het midden van een lijnstuk','hoeken benoemen en de soorten hoeken','de bissectrice van een hoek','complementaire, supplementaire, overstaande, aanliggende hoeken en nevenhoeken'],
       levels:{1:{desc:'Basisvragen: notaties, meten, soorten hoeken, verbanden.', items:shuffle([...L2.b.slice(0,6), 'n_soort','n_herleid','h_comp','h_over'].slice(0,10))},
-              2:{desc:'Nog een reeks basisvragen, met twee tekenopdrachten op papier.', items:[...shuffle([...fill(L2.b, 4), 'n_herleid','n_soort']), 'n_pap_benoem','n_pap_midden']},
-              3:{desc:'Verdieping: hoeken berekenen en constructies op papier.', items:[...shuffle([...fill(L2.v, 3), 'h_comp','h_over']), 'n_pap_neven','n_pap_biss','n_pap_over']}}},
+              2:{desc:'Nog een reeks basisvragen, met twee tekenopdrachten op papier.', items:[...shuffle([...fill(L2.b, 4), 'n_herleid','n_soort']), 'n_pap_benoem','n_pap_midden','n_pap_groot']},
+              3:{desc:'Verdieping: hoeken berekenen en constructies op papier.', items:[...shuffle([...fill(L2.v, 2), 'h_comp','h_over']), 'n_pap_deel','n_pap_neven','n_pap_biss','n_pap_over']}}},
     {id:'m03', code:'3', ic:'chart', short:'Data en onzekerheid', title:'Data en onzekerheid', desc:'Coördinaten, tabellen en diagrammen, gemiddelde, mediaan, modus en variatiebreedte.',
       know:['coördinaten aflezen en kwadranten herkennen','numerieke en categorische data, frequentietabellen','diagrammen aflezen en het juiste diagram kiezen','gemiddelde, mediaan, modus en variatiebreedte berekenen en interpreteren'],
       levels:{1:{desc:'Coördinaten, soorten data, frequentie en de centrummaten.', items:['d_coord','d_kwadrant','n_type','n_freq','n_gem','n_med','n_mod','n_vb','n_bar','n_diagkeuze']},
-              2:{desc:'Diagrammen, cirkeldiagram en centrummaten.', items:['d_coord','n_gem','n_med','n_bar','n_cirkel','n_vb','n_mod','n_diagkeuze']},
-              3:{desc:'Verdieping: gemiddelde terugrekenen, uitschieters, interpreteren.', items:['n_gemterug','n_uitschieter','n_bar','n_cirkel','n_med','n_gemterug','n_uitschieter']}}},
+              2:{desc:'Diagrammen (staaf, lijn, strook, cirkel) en centrummaten.', items:['d_coord','n_lijn','n_med','n_strook','n_cirkel','n_vb','n_interp','n_gem']},
+              3:{desc:'Verdieping: ontbrekende getallen, uitschieters, misleidende grafieken, interpreteren.', items:['n_gemterug','n_ontbrdata','n_uitschieter','n_misleid','n_interp','n_ontbrdata','n_lijn']}}},
     {id:'m04', code:'4', ic:'mix', short:'Consolidatie', title:'Consolidatie (modules 1 t.e.m. 3)', desc:'Theorie en oefeningen van modules 1, 2 en 3 door elkaar.', theoryN:10,
       know:['alles uit modules 1, 2 en 3'],
       levels:{1:{desc:'Basisvragen uit modules 1, 2 en 3.', items:shuffle([...L1.b.slice(0,3), ...L2.b.slice(0,3), 'n_gem','n_med','d_coord','n_ggd'])},
-              2:{desc:'Nog een gemengde reeks.', items:shuffle([...L1.b.slice(3), ...L2.b.slice(3), 'n_bar','n_breuk','h_comp']).slice(0,8)},
-              3:{desc:'Verdieping uit modules 1, 2 en 3, met een constructie op papier.', items:[...shuffle([...L1.v.slice(0,3), ...L2.v.slice(0,2), 'n_gemterug','n_ggdword']), 'n_pap_biss']}}},
+              2:{desc:'Nog een gemengde reeks.', items:shuffle([...shuffle([...L1.b.slice(3), ...L2.b.slice(3)]).slice(0,4), 'n_bar','n_breuk','h_comp','n_priemf'])},
+              3:{desc:'Verdieping uit modules 1, 2 en 3, met een constructie op papier.', items:[...shuffle([...L1.v.slice(0,2), ...L2.v.slice(0,1), 'n_gemterug','n_ggdword','n_breukvr','n_stukken']), 'n_pap_biss']}}},
     {id:'m05', code:'5', ic:'calc', short:'Gehele getallen', title:'Hoofdbewerkingen met gehele getallen', desc:'Absolute waarde, tegengestelde, ordenen, de vier hoofdbewerkingen, eigenschappen, volgorde van bewerkingen.', theoryN:8,
       know:['absolute waarde en tegengestelde','gehele getallen ordenen','optellen, aftrekken, vermenigvuldigen en delen in ℤ','de eigenschappen van de hoofdbewerkingen','gedurige sommen en producten, volgorde van bewerkingen'],
       levels:{1:{desc:'Absolute waarde, ordenen en de vier hoofdbewerkingen.', items:['n_abs','n_orden','d_add','d_add','d_mul','d_mul','d_sum','d_prod','n_abs','d_ord1']},
-              2:{desc:'Gedurige som en product, eigenschappen, volgorde van bewerkingen.', items:['d_sum','d_prod','n_eig','d_cmp','d_ord1','n_ordint','d_add','n_eig']},
-              3:{desc:'Verdieping: vraagstukken, eigenschappen en lange berekeningen.', items:['d_word','d_word','n_eig2','n_ordint','d_cmp','n_ordint','n_orden']}}}
+              2:{desc:'Gedurige som en product, ontbrekende getallen, eigenschappen, volgorde van bewerkingen.', items:['d_sum','d_prod','n_eig','n_ontbr','n_tabel','d_ord1','n_ordint','n_slim']},
+              3:{desc:'Verdieping: vraagstukken, eigenschappen, voorbeeld en tegenvoorbeeld, lange berekeningen.', items:['d_word','n_waar','n_eig2','n_ordint','n_ontbr','n_slim','n_tabel']}}}
   ];
   mods.forEach(m => { m.ready = true; m.subject = 'wis'; [1,2,3].forEach(l => { m.levels[l].items = m.levels[l].items.filter(s => SKILLS[s]); }); });
   return mods;
@@ -2422,7 +2581,7 @@ function viewRun(a){
   a.append(top, bar);
   const card = el('div','card'); card.append(el('span','skill-tag', sk.name)); a.append(card);
   const box = el('div'); card.append(box);
-  let q; try{ q = sk.gen(); }catch(e){ console.error(e); q = {type:'choice', html:'Er liep iets mis bij deze vraag. Klik op “Volgende”.', opts:[['x','Volgende']], ans:'x'}; }
+  let q; try{ q = genSafe(sk); }catch(e){ console.error(e); q = {type:'choice', html:'Er liep iets mis bij deze vraag. Klik op “Volgende”.', opts:[['x','Volgende']], ans:'x'}; }
   const res = {skill: RUN.items[RUN.i], ok:false, fixed:null};
   const nextBar = el('div','pt-actions');
   const guided = typeof w2Guide==='function' && (SITE_ID==='w2' || SITE_ID==='w1') && (RUN.lvl===1 || RUN.lvl===2) && ['input','choice','multi','match','form'].includes(q.type);
@@ -2440,7 +2599,7 @@ function viewRun(a){
     if(!ok){
       const tryB = el('button','btn big','Probeer een gelijkaardige vraag'); tryB.type='button';
       tryB.addEventListener('click', () => { tryB.remove(); const pr = el('div','practice'); pr.append(el('span','skill-tag','Oefenvraag · telt niet mee voor je score'));
-        let q2; try{ q2 = sk.gen(); }catch(e){ return; }
+        let q2; try{ q2 = genSafe(sk); }catch(e){ return; }
         const b2 = el('div'); pr.append(b2); nextBar.before(pr);
         renderQ(b2, q2, ok2 => { res.fixed = ok2; }); });
       nextBar.append(tryB);
@@ -2650,7 +2809,7 @@ function viewReview(a, m){
   } else {
     c.append(el('span','skill-tag','Controlevraag'));
     const box = el('div'); c.append(box);
-    const q = tid==='proof' ? SKILLS[pick(PROOFIDS)].gen() : sk.gen();
+    const q = tid==='proof' ? genSafe(SKILLS[pick(PROOFIDS)]) : genSafe(sk);
     const act = el('div','pt-actions');
     renderQ(box, q, ok => {
       if(ok){ const b = el('button','btn big', st.i+1 < topics.length ? 'Volgend onderwerp →' : 'Klaar!'); b.type='button';
