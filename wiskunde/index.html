@@ -304,6 +304,10 @@ sup .mf{ min-width:2.6rem; min-height:1.7rem; font-size:.85rem; padding:.05rem .
 .navhome{ display:flex; gap:.6rem; align-items:center; padding:.45rem .6rem; color:var(--accent-dark); font-weight:700; text-decoration:none; border-radius:.5rem; }
 .navhome:hover{ background:var(--or-soft); }
 
+.navprint{ display:flex; gap:.6rem; align-items:center; padding:.45rem .6rem; color:var(--ink); text-decoration:none; border-radius:.5rem; font-size:.95rem; }
+.navprint svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.navprint:hover{ background:var(--or-soft); }
+
 </style>
 </head><body>
 <header class="top">
@@ -2350,16 +2354,11 @@ function buildN1(){
       levels:{1:{desc:'Coördinaten, soorten data, frequentie en de centrummaten.', items:['d_coord','d_kwadrant','n_type','n_freq','n_gem','n_med','n_mod','n_vb','n_bar','n_diagkeuze']},
               2:{desc:'Diagrammen (staaf, lijn, strook, cirkel) en centrummaten.', items:['d_coord','n_lijn','n_med','n_strook','n_cirkel','n_vb','n_interp','n_gem']},
               3:{desc:'Verdieping: ontbrekende getallen, uitschieters, misleidende grafieken, interpreteren.', items:['n_gemterug','n_ontbrdata','n_uitschieter','n_misleid','n_interp','n_ontbrdata','n_lijn']}}},
-    {id:'m04', code:'4', ic:'mix', short:'Consolidatie', title:'Consolidatie (modules 1 t.e.m. 3)', desc:'Theorie en oefeningen van modules 1, 2 en 3 door elkaar.', theoryN:10,
-      know:['alles uit modules 1, 2 en 3'],
-      levels:{1:{desc:'Basisvragen uit modules 1, 2 en 3.', items:shuffle([...L1.b.slice(0,3), ...L2.b.slice(0,3), 'n_gem','n_med','d_coord','n_ggd'])},
-              2:{desc:'Nog een gemengde reeks.', items:shuffle([...shuffle([...L1.b.slice(3), ...L2.b.slice(3)]).slice(0,4), 'n_bar','n_breuk','h_comp','n_priemf'])},
-              3:{desc:'Verdieping uit modules 1, 2 en 3, met een constructie op papier.', items:[...shuffle([...L1.v.slice(0,2), ...L2.v.slice(0,1), 'n_gemterug','n_ggdword','n_breukvr','n_stukken']), 'n_pap_biss']}}},
     {id:'m05', code:'5', ic:'calc', short:'Gehele getallen', title:'Hoofdbewerkingen met gehele getallen', desc:'Absolute waarde, tegengestelde, ordenen, de vier hoofdbewerkingen, eigenschappen, volgorde van bewerkingen.', theoryN:8,
       know:['absolute waarde en tegengestelde','gehele getallen ordenen','optellen, aftrekken, vermenigvuldigen en delen in ℤ','de eigenschappen van de hoofdbewerkingen','gedurige sommen en producten, volgorde van bewerkingen'],
       levels:{1:{desc:'Absolute waarde, ordenen en de vier hoofdbewerkingen.', items:['n_abs','n_orden','d_add','d_add','d_mul','d_mul','d_sum','d_prod','n_abs','d_ord1']},
               2:{desc:'Gedurige som en product, ontbrekende getallen, eigenschappen, volgorde van bewerkingen.', items:['d_sum','d_prod','n_eig','n_ontbr','n_tabel','d_ord1','n_ordint','n_slim']},
-              3:{desc:'Verdieping: vraagstukken, eigenschappen, voorbeeld en tegenvoorbeeld, lange berekeningen.', items:['d_word','n_waar','n_eig2','n_ordint','n_ontbr','n_slim','n_tabel']}}}
+              3:{desc:'Verdieping: vraagstukken, eigenschappen, voorbeeld en tegenvoorbeeld, lange berekeningen.', items:['d_word','n_waar','n_eig2','n_ordint','n_ontbr','n_slim','n_tabel','n_stukken']}}}
   ];
   mods.forEach(m => { m.ready = true; m.subject = 'wis'; [1,2,3].forEach(l => { m.levels[l].items = m.levels[l].items.filter(s => SKILLS[s]); }); });
   return mods;
@@ -2744,7 +2743,9 @@ function renderNav(){
   nav.append(el('li','sep'));
   add('trophy', '', 'Mijn badges', VIEW.name==='badges', () => go({name:'badges'}));
   add('chart', '', 'Mijn voortgang', VIEW.name==='progress', () => go({name:'progress'}));
+  const li = el('li'), lk = el('a', 'navprint', `${ICON('print')}<span class="n"></span><span class="lbl">Oefenexamen afdrukken</span>`); lk.href = 'oefenexamen.html'; lk.target = '_blank'; lk.rel = 'noopener'; lk.title = 'Oefenexamen afdrukken'; li.append(lk); nav.append(li);
 }
+ICONS.print = '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>';
 ICONS.trophy = '<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M10 13h4v3h2v3H8v-3h2z"/>';
 ICONS.check = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 
