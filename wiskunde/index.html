@@ -1129,13 +1129,11 @@ window.registreerModule = m => { LEG[m.id] = m; };
       },
       kgv: {
         titel: 'Kleinste gemeenschappelijk veelvoud (kgv)', html:
-          '<p><b>Door opsomming:</b> som de veelvouden op en neem het kleinste gemeenschappelijke veelvoud dat niet nul is.</p><div class="vb">20ℕ = {0, 20, 40, 60, 80, 100, 120, …} en 24ℕ = {0, 24, 48, 72, 96, 120, …}, dus kgv (20, 24) = 120.</div>' +
-          '<p><b>Door priemfactorisatie:</b> neem alle priemfactoren die voorkomen, elk zo vaak als het <b>hoogste</b> aantal keer dat hij in één van de getallen staat.</p><div class="vb">20 = 2 · 2 · 5 en 24 = 2 · 2 · 2 · 3, dus kgv (20, 24) = 2 · 2 · 2 · 3 · 5 = 120.</div>'
+          '<p><b>Door opsomming:</b> som de veelvouden op en neem het kleinste gemeenschappelijke veelvoud dat niet nul is.</p><div class="vb">20ℕ = {0, 20, 40, 60, 80, 100, 120, …} en 24ℕ = {0, 24, 48, 72, 96, 120, …}, dus kgv (20, 24) = 120.</div>'
       },
       ggd: {
         titel: 'Grootste gemeenschappelijke deler (ggd)', html:
           '<p><b>Door opsomming:</b> som de delers op en neem de grootste gemeenschappelijke deler.</p><div class="vb">del 20 = {1, 2, 4, 5, 10, 20} en del 24 = {1, 2, 3, 4, 6, 8, 12, 24}, dus ggd (20, 24) = 4.</div>' +
-          '<p><b>Door priemfactorisatie:</b> neem alleen de <b>gemeenschappelijke</b> priemfactoren, elk zo vaak als het <b>laagste</b> aantal keer dat hij voorkomt.</p><div class="vb">20 = 2 · 2 · 5 en 24 = 2 · 2 · 2 · 3, dus ggd (20, 24) = 2 · 2 = 4.</div>' +
           '<p>Vraagstukken: verdelen in zo veel mogelijk gelijke groepen is een ggd. Iets dat opnieuw samenvalt of "minstens hoeveel" is meestal een kgv.</p>'
       },
       verzamelingen: {
@@ -1325,15 +1323,9 @@ window.registreerModule = m => { LEG[m.id] = m; };
             stappen: ['del 18 = {1, 2, 3, [[a]], [[b]], 18}', 'del 24 = {1, 2, 3, 4, [[c]], 8, [[d]], 24}', 'De gemeenschappelijke delers zijn 1, 2, 3 en [[e]]', 'ggd (18, 24) = [[g]]'],
             velden: { a: G(6, { w: 3 }), b: G(9, { w: 3 }), c: G(6, { w: 3 }), d: G(12, { w: 3 }), e: G(6, { w: 3 }), g: G(6, { w: 3 }) },
             uitleg: 'del 18 = {1, 2, 3, 6, 9, 18} en del 24 = {1, 2, 3, 4, 6, 8, 12, 24}. De grootste gemeenschappelijke deler is 6.' },
-          { id: 'v11', titel: 'ggd door priemfactorisatie', type: 'priem', hulp: ['ontbinden', 'ggd'], vraag: 'Bepaal ggd (84, 120) door priemfactorisatie.', getallen: [84, 120],
-            slot: 'ggd (84, 120) = [[g]]', velden: { g: G(12) }, tip: 'Neem alleen de gemeenschappelijke priemfactoren.',
-            uitleg: '84 = 2 · 2 · 3 · 7 en 120 = 2 · 2 · 2 · 3 · 5. Gemeenschappelijk: 2 · 2 · 3 = 12.' },
-          { id: 'v12', titel: 'kgv door priemfactorisatie', type: 'priem', hulp: ['ontbinden', 'kgv'], vraag: 'Bepaal kgv (24, 90) door priemfactorisatie.', getallen: [24, 90],
-            slot: 'kgv (24, 90) = [[k]]', velden: { k: G(360) }, tip: 'Neem elke priemfactor zo vaak als hij het meest voorkomt.',
-            uitleg: '24 = 2 · 2 · 2 · 3 en 90 = 2 · 3 · 3 · 5. kgv = 2 · 2 · 2 · 3 · 3 · 5 = 360.' },
           { id: 'v13', titel: 'ggd en kgv uit het hoofd', type: 'invul', hulp: ['ggd', 'kgv'], vraag: 'Bepaal uit het hoofd.',
             sjabloon: rijen(['ggd (12, 20) = [[a]]', 'ggd (15, 25) = [[b]]', 'ggd (14, 15) = [[c]]', 'kgv (10, 15) = [[d]]', 'kgv (20, 30) = [[e]]', 'kgv (2, 3, 5) = [[f]]']),
-            velden: { a: G(4), b: G(5), c: G(1), d: G(30), e: G(60), f: G(30) }, uitleg: '14 en 15 hebben alleen 1 als gemeenschappelijke deler. 2, 3 en 5 zijn priemgetallen, dus hun kgv is 2 · 3 · 5 = 30.' },
+            velden: { a: G(4), b: G(5), c: G(1), d: G(30), e: G(60), f: G(30) }, uitleg: '14 en 15 hebben alleen 1 als gemeenschappelijke deler. Veelvouden van 5: 5, 10, 15, 20, 25, 30: het eerste dat ook deelbaar is door 2 en door 3 is 30.' },
           { id: 'v14', titel: 'Vraagstukken met ggd en kgv', type: 'invul', hulp: ['ggd', 'kgv'], vraag: 'Los de vraagstukken op.',
             sjabloon: 'Buslijn A vertrekt om de 12 minuten, buslijn B om de 20 minuten. Om 8 uur vertrekken ze samen. Na hoeveel minuten vertrekken ze opnieuw samen?<br>Je zoekt [[w1]] van 12 en 20. Antwoord: na [[a]] minuten.<br>Een bloemist heeft 48 roze en 36 witte bloemen. Ze maakt zo veel mogelijk dezelfde boeketten en gebruikt alle bloemen. Hoeveel boeketten maakt ze?<br>Je zoekt [[w2]] van 48 en 36. Antwoord: [[b]] boeketten.',
             velden: { w1: K(['de ggd', 'het kgv'], 'het kgv'), a: G(60), w2: K(['de ggd', 'het kgv'], 'de ggd'), b: G(12) },
@@ -2031,11 +2023,11 @@ const isSet = exp => v => { const nums = [...new Set((String(v[0]).replace(/[−
   return {ok: nums.length===e.length && nums.every((x,i) => x===e[i])}; };
 const setH = a => a.length ? '{' + a.join(', ') + '}' : '{ }';
 /* ---- M01 ---- */
-SKILLS.n_ggd = {name:'ggd en kgv berekenen', ref:'M01 · 4 Veelvouden en delers', tip:'ggd: de grootste gemeenschappelijke deler. kgv: het kleinste gemeenschappelijk veelvoud (niet 0). Gebruik opsomming of priemfactoren.',
+SKILLS.n_ggd = {name:'ggd en kgv berekenen', ref:'M01 · 4 Veelvouden en delers', tip:'Werk door opsomming. ggd: schrijf de delers van beide getallen op en neem de grootste die ze gemeen hebben. kgv: schrijf de veelvouden op en neem het kleinste gemeenschappelijke veelvoud dat niet 0 is.',
   gen(){ let a, b; do{ const g = pick([2,3,4,5,6,8,9,12]); a = g*ri(2,7); b = g*ri(2,7); }while(a===b || a>120 || b>120);
     const w = Math.random()<.5, r = w ? gcd(a,b) : lcm(a,b);
     return {type:'input', html:`Bereken: <span class="stmt">${w?'ggd':'kgv'} (${a}, ${b})</span>`, fields:'= [[0:xs]]', check:isInt(r),
-      sol: w ? `De delers van ${a} en ${b} die ze gemeen hebben: de grootste is <b>${r}</b>.` : `Veelvouden van ${Math.max(a,b)}: ${[1,2,3,4,5,6].map(k=>k*Math.max(a,b)).filter(x=>x<=r).join(', ')}. Het eerste dat ook een veelvoud is van ${Math.min(a,b)}: <b>${r}</b>.`}; }};
+      sol: w ? `del ${a} = {${[...Array(a+1).keys()].filter(k=>k&&a%k===0).join(', ')}}<br>del ${b} = {${[...Array(b+1).keys()].filter(k=>k&&b%k===0).join(', ')}}<br>De grootste gemeenschappelijke deler: <b>${r}</b>.` : `Veelvouden van ${Math.max(a,b)}: ${[1,2,3,4,5,6].map(k=>k*Math.max(a,b)).filter(x=>x<=r).join(', ')}. Het eerste dat ook een veelvoud is van ${Math.min(a,b)}: <b>${r}</b>.`}; }};
 SKILLS.n_ggdword = {name:'Vraagstukken met ggd en kgv', ref:'M01 · 4 Veelvouden en delers', tip:'Zo veel mogelijk gelijke groepjes maken → ggd. Wanneer valt iets opnieuw samen → kgv.',
   gen(){ if(Math.random()<.5){ const g = pick([4,6,8,9,12]), a = g*ri(2,6), b = g*ri(2,6); if(a===b) return this.gen(); const r = gcd(a,b);
       return {type:'input', html:`De juf heeft ${a} rode en ${b} blauwe ballonnen. Ze maakt zo veel mogelijk dezelfde pakketjes, zonder dat er ballonnen overblijven. Hoeveel pakketjes kan ze maken?`, fields:'[[0:xs]] pakketjes', check:isInt(r), sol:`Zo veel mogelijk gelijke groepjes: ggd (${a}, ${b}) = <b>${r}</b>.`}; }
@@ -2243,9 +2235,10 @@ topic('m01','deler','Veelvouden, delers en priemgetallen','M01 · 4 Veelvouden e
   {c:'De veelvouden van 4 noteer je als [[0]]. De delers van 10 noteer je als [[1]].', a:['4ℕ|4N','del 10'], x:['ℕ4','10ℕ']},
   {m:'Verbind het getal met het kenmerk van deelbaarheid.', p:[['deelbaar door 2','het laatste cijfer is even'],['deelbaar door 3','de som van de cijfers is deelbaar door 3'],['deelbaar door 4','het getal gevormd door de laatste twee cijfers is deelbaar door 4'],['deelbaar door 5','het laatste cijfer is 0 of 5'],['deelbaar door 9','de som van de cijfers is deelbaar door 9']]},
   {c:'Een getal ontbinden in [[0]] betekent: schrijven als een product van priemgetallen. Een getal is deelbaar door 6 als het deelbaar is door 2 [[1]] door 3.', a:['priemfactoren','en'], x:['delers','of']}]);
-topic('m01','ggdkgv','ggd en kgv','M01 · 4 Veelvouden en delers','ggd: gemeenschappelijke priemfactoren, laagste aantal. kgv: alle priemfactoren, hoogste aantal.',[
+topic('m01','ggdkgv','ggd en kgv door opsomming','M01 · 4 Veelvouden en delers','ggd: som de delers op en neem de grootste gemeenschappelijke. kgv: som de veelvouden op en neem het kleinste gemeenschappelijke dat niet 0 is.',[
   {c:'ggd staat voor de grootste gemeenschappelijke [[0]]. kgv staat voor het kleinste gemeenschappelijk [[1]].', a:['deler','veelvoud'], x:['factor','priemgetal']},
-  {k:'Bij priemfactorisatie neem je voor de ggd …', o:['enkel de gemeenschappelijke priemfactoren, zo vaak als ze minst voorkomen','alle priemfactoren, zo vaak als ze meest voorkomen','alleen de grootste priemfactor','alle priemfactoren één keer'], a:0},
+  {c:'Om de ggd door opsomming te bepalen, schrijf je de [[0]] van beide getallen op. Voor het kgv schrijf je de [[1]] op.', a:['delers','veelvouden'], x:['priemfactoren','breuken']},
+  {k:'Bij het kgv door opsomming neem je …', o:['het kleinste gemeenschappelijke veelvoud dat niet 0 is','0, want 0 is een veelvoud van elk getal','het grootste gemeenschappelijke veelvoud','het product van de twee getallen, altijd'], a:0},
   {k:'"Zo veel mogelijk gelijke groepjes maken" los je op met …', o:['de ggd','het kgv','een vermenigvuldiging','een gemiddelde'], a:0},
   {k:'"Wanneer vallen ze opnieuw samen?" los je meestal op met …', o:['het kgv','de ggd','een aftrekking','de mediaan'], a:0}]);
 topic('m01','verz','Verzamelingen en pijlen','M01 · 5 Werken met symbolen en verzamelingen','∪ unie (of), ∩ doorsnede (en), \\ verschil (maar niet). ⇒ als … dan; ⇔ als en slechts als.',[
