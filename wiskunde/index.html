@@ -294,6 +294,15 @@ svg.badge.off{ opacity:.75; }
 .mhint{ font-size:.85rem; color:var(--ink-soft); }
 sup .mf{ min-width:2.6rem; min-height:1.7rem; font-size:.85rem; padding:.05rem .25rem; }
 .mf > input.mseg:first-child:not(:only-child){ min-width:2px; }
+/* tekenopdrachten op papier */
+.paper{ border:2px dashed var(--orange); border-radius:.8rem; padding:.8rem 1rem; background:var(--or-soft); }
+.paper-tag{ margin:0 0 .3rem; font-size:.78rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); }
+.paper .steps{ margin:.4rem 0 .6rem 1.2rem; padding:0; } .paper .steps li{ margin:.3rem 0; }
+.paper-ask{ margin:.6rem 0 0; font-weight:700; }
+.afspr{ background:var(--card); border:2px solid var(--tq); border-radius:.6rem; padding:.35rem .7rem; margin:.4rem 0; font-size:.95rem; }
+.afspr summary{ cursor:pointer; font-weight:700; } .afspr ul{ margin:.4rem 0 .2rem 1.1rem; padding:0; } .afspr li{ margin:.2rem 0; }
+.navhome{ display:flex; gap:.6rem; align-items:center; padding:.45rem .6rem; color:var(--accent-dark); font-weight:700; text-decoration:none; border-radius:.5rem; }
+.navhome:hover{ background:var(--or-soft); }
 
 </style>
 </head><body>
@@ -1903,6 +1912,66 @@ SKILLS.n_herleid = {name:'Lengtematen herleiden', ref:'M02 · 2 Lijnstukken mete
     const v = pick([ri(2,95), ri(11,99)/10, ri(101,999)/100]); const r = v * 10**(j-i);
     return {type:'input', html:`Herleid: <span class="stmt">${dec(v)} ${U[i]}</span>`, fields:`= [[0:md]] ${U[j]}`, check:isDec(Number(r.toFixed(8))),
       sol:`Van ${U[i]} naar ${U[j]} is ${Math.abs(j-i)} ${Math.abs(j-i)===1?'stap':'stappen'} naar ${j>i?'rechts: maal':'links: gedeeld door'} ${10**Math.abs(j-i)}. Dus <b>${dec(r, 6)} ${U[j]}</b>.`}; }};
+
+/* ---- M02: tekenen en construeren op papier (niet op de computer) ---- */
+const AFSPR = `<details class="afspr"><summary>📐 Afspraken bij het tekenen (klik open)</summary><ul>
+<li>Werk met een <b>scherp potlood</b>, je <b>geodriehoek</b> en je <b>passer</b>.</li>
+<li><b>Benoemen:</b> punten met een hoofdletter (A, B), rechten met een kleine letter (a, b), hoeken met een dakje: B&#770; of AB&#770;C (het hoekpunt staat in het midden).</li>
+<li><b>Merktekens:</b> even lange lijnstukken krijgen hetzelfde aantal streepjes (| of ||). Even grote hoeken krijgen hetzelfde aantal boogjes. Een rechte hoek duid je aan met een klein, los L-teken ∟ in de hoek.</li>
+<li>Een <b>lijnstuk</b> heeft twee grenspunten (zet er een stip), een <b>halfrechte</b> één grenspunt, een <b>rechte</b> geen.</li>
+<li>Bij een <b>constructie</b> laat je de passerbogen staan: zo zie je hoe je gewerkt hebt.</li></ul></details>`;
+const PAPER = (title, steps, ask) => `<div class="paper"><p class="paper-tag">✏️ Op papier · niet op de computer</p><p><b>${title}</b></p><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol>${AFSPR}<p class="paper-ask">${ask}</p></div>`;
+const near = (t, tol) => v => { const x = parseNum(String(v[0]).replace(/\s*(cm|°)$/,'')); if(isNaN(x)) return {ok:false, info:true, msg:'Typ enkel het getal dat je meet (bv. 3,5).'}; return {ok: Math.abs(x - t) <= tol + 1e-9}; };
+const nearN = (ts, tol) => v => { const xs = v.map(s => parseNum(String(s).replace(/\s*(cm|°)$/,''))); if(xs.some(isNaN)) return {ok:false, info:true, msg:'Typ enkel de getallen die je meet.'}; const f = xs.map((x,i) => Math.abs(x - ts[i]) <= tol + 1e-9); return {ok: f.every(Boolean), fields:f}; };
+SKILLS.n_pap_midden = {name:'Op papier: het midden van een lijnstuk construeren', ref:'M02 · 2 Lijnstukken meten en construeren', tip:'Passer in A en in B met dezelfde opening (meer dan de helft van |AB|). Verbind de snijpunten van de bogen.',
+  gen(){ const a = pick([6, 7, 8, 9, 6.4, 7.6, 8.2, 5.8]), r = a/2;
+    return {type:'input', html: PAPER(`Construeer het midden van een lijnstuk van ${dec(a)} cm.`, [
+      `Teken met je geodriehoek een lijnstuk [AB] van <b>${dec(a)} cm</b>. Zet een stip bij A en B en schrijf de letters erbij.`,
+      'Zet de passerpunt in <b>A</b>. Neem een opening die <b>groter is dan de helft</b> van [AB]. Teken een boog boven en een boog onder [AB].',
+      'Zet de passerpunt in <b>B</b> met <b>dezelfde opening</b>. Teken twee bogen die de vorige bogen snijden.',
+      'Verbind de twee snijpunten van de bogen met een rechte. Waar die rechte [AB] snijdt, ligt het midden. Noem het <b>M</b>.',
+      'Zet de merktekens: één streepje op [AM] en één streepje op [MB]. De rechte staat loodrecht op [AB]: zet een klein L-teken ∟ bij M.'],
+      'Meet nu nauwkeurig <b>|AM|</b>.'), fields:'|AM| = [[0:xs]] cm', check:near(r, .1),
+      sol:`M ligt precies in het midden: |AM| = ${dec(a)} : 2 = <b>${dec(r)}</b> cm. Meet je iets anders? Controleer of je in A en B echt dezelfde passeropening gebruikte.`}; }};
+SKILLS.n_pap_biss = {name:'Op papier: de bissectrice van een hoek construeren', ref:'M02 · 5 Bissectrice van een hoek', tip:'Boog vanuit het hoekpunt, dan twee bogen met dezelfde opening vanuit de snijpunten op de benen.',
+  gen(){ const x = pick([50, 60, 70, 80, 100, 110, 120, 130, 140]), r = x/2;
+    return {type:'input', html: PAPER(`Construeer de bissectrice van een hoek van ${x}°.`, [
+      `Teken met je geodriehoek een hoek AB&#770;C van <b>${x}°</b>. B is het hoekpunt. Benoem A, B en C.`,
+      'Zet de passerpunt in <b>B</b> en teken een boog die beide benen snijdt. Noem de snijpunten D (op [BA) en E (op [BC).',
+      'Zet de passerpunt in <b>D</b> en teken een boog in de hoek. Doe hetzelfde vanuit <b>E</b>, met <b>dezelfde opening</b>. De bogen snijden elkaar in F.',
+      'Teken de halfrechte <b>[BF</b>: dat is de bissectrice.',
+      'Zet de merktekens: de hoeken AB&#770;F en FB&#770;C krijgen allebei <b>één boogje</b>, want ze zijn even groot.'],
+      'Meet nu nauwkeurig de hoek <b>AB&#770;F</b>.'), fields:'AB&#770;F = [[0:xs]] °', check:near(r, 2),
+      sol:`De bissectrice verdeelt ${x}° in twee gelijke delen: ${x}° : 2 = <b>${r}</b>°. Een verschil van 1° à 2° is meetonnauwkeurigheid.`}; }};
+SKILLS.n_pap_neven = {name:'Op papier: een hoek tekenen en zijn nevenhoek meten', ref:'M02 · 3, 4 en 6 Hoeken tekenen en verbanden', tip:'Nevenhoeken zijn samen 180°.',
+  gen(){ const x = pick([35, 40, 55, 65, 70, 75, 115, 125, 140]), r = 180 - x;
+    return {type:'input', html: PAPER(`Teken een hoek van ${x}° en zijn nevenhoek.`, [
+      'Teken een rechte en duid er drie punten op aan: A, B en C, met B tussen A en C.',
+      `Leg het middelpunt van je geodriehoek op <b>B</b> en de nullijn op de rechte. Zet een stip bij <b>${x}°</b>, gemeten vanaf de kant van A.`,
+      'Teken de halfrechte [BD door die stip. Benoem D.',
+      `Zet bij AB&#770;D (${x}°) <b>één boogje</b> en bij DB&#770;C <b>twee boogjes</b>: het zijn verschillende hoeken.`,
+      `Schrijf erbij welk soort hoek AB&#770;D is (scherp, recht of stomp).`],
+      'Meet nu de hoek <b>DB&#770;C</b>.'), fields:'DB&#770;C = [[0:xs]] °', check:near(r, 2),
+      sol:`AB&#770;D en DB&#770;C zijn nevenhoeken: samen 180°. 180° − ${x}° = <b>${r}</b>°. AB&#770;D is een ${x<90?'scherpe':'stompe'} hoek.`}; }};
+SKILLS.n_pap_over = {name:'Op papier: overstaande hoeken', ref:'M02 · 6 Verbanden tussen twee hoeken', tip:'Overstaande hoeken zijn even groot; twee hoeken naast elkaar zijn nevenhoeken (samen 180°).',
+  gen(){ const x = pick([40, 50, 60, 65, 70, 75, 80]);
+    return {type:'input', html: PAPER(`Teken twee snijdende rechten met een hoek van ${x}°.`, [
+      'Teken een rechte <b>a</b> en een punt <b>S</b> op a.',
+      `Teken met je geodriehoek door S een rechte <b>b</b> die met a een hoek van <b>${x}°</b> maakt.`,
+      `Nummer de vier hoeken bij S tegen de wijzers van de klok in: Ŝ<sub>1</sub> is de hoek van ${x}°, dan Ŝ<sub>2</sub>, Ŝ<sub>3</sub> en Ŝ<sub>4</sub>.`,
+      'Zet merktekens: Ŝ<sub>1</sub> en Ŝ<sub>3</sub> krijgen één boogje, Ŝ<sub>2</sub> en Ŝ<sub>4</sub> twee boogjes.'],
+      'Meet nu Ŝ<sub>2</sub> en Ŝ<sub>3</sub>.'), fields:'Ŝ<sub>2</sub> = [[0:xs]] ° &nbsp; Ŝ<sub>3</sub> = [[1:xs]] °', check:nearN([180 - x, x], 2),
+      sol:`Ŝ<sub>1</sub> en Ŝ<sub>2</sub> zijn nevenhoeken: Ŝ<sub>2</sub> = 180° − ${x}° = <b>${180-x}</b>°.<br>Ŝ<sub>1</sub> en Ŝ<sub>3</sub> zijn overstaande hoeken, dus even groot: Ŝ<sub>3</sub> = <b>${x}</b>°.`}; }};
+SKILLS.n_pap_benoem = {name:'Op papier: rechten, halfrechten en lijnstukken tekenen en benoemen', ref:'M02 · 1 Punt, rechte, lijnstuk en halfrechte', tip:'Lijnstuk: 2 grenspunten. Halfrechte: 1 grenspunt. Rechte: geen grenspunt.',
+  gen(){ const a = pick([4, 5, 6, 7]), b = pick([3, 4, 5]);
+    return {type:'input', html: PAPER('Teken en benoem.', [
+      'Zet drie punten <b>P</b>, <b>Q</b> en <b>R</b> die niet op één rechte liggen.',
+      'Teken de <b>rechte PQ</b>: trek ze door voorbij P en Q.',
+      'Teken de <b>halfrechte [PR</b>: begin in P (grenspunt) en trek ze door voorbij R.',
+      `Teken het <b>lijnstuk [QR]</b> en zorg dat het <b>${a} cm</b> lang is (verschuif R als het moet).`,
+      `Teken op de rechte PQ, aan de andere kant van P, een punt T zodat |PT| = <b>${b} cm</b>. Zet op [QR] één streepje als merkteken.`],
+      'Hoeveel grenspunten heeft elk van deze figuren?'), fields:'rechte PQ: [[0:xs]] &nbsp; halfrechte [PR: [[1:xs]] &nbsp; lijnstuk [QR]: [[2:xs]]', check: v => { const f = [0,1,2].map((t,i) => parseNum(v[i])===t); return {ok:f.every(Boolean), fields:f}; },
+      sol:'Een rechte heeft <b>0</b> grenspunten, een halfrechte <b>1</b> (het beginpunt) en een lijnstuk <b>2</b>.'}; }};
 /* ---- M03 data ---- */
 const dataset = (n, lo, hi) => Array.from({length:n}, () => ri(lo, hi));
 const listH = a => a.join(' &nbsp; ');
@@ -2053,6 +2122,11 @@ topic('m02','verband','Verbanden tussen twee hoeken','M02 · 6 Verbanden tussen 
   {c:'[[0]] zijn twee hoeken die supplementair zijn en aanliggend.', a:['nevenhoeken'], x:['overstaande hoeken','complementaire hoeken']},
   {c:'Eigenschap: overstaande hoeken zijn [[0]].', a:['even groot|gelijk'], x:['supplementair','complementair']},
   {k:'60° is het … van 30°.', o:['complement','supplement','tegengestelde','dubbel'], a:0}]);
+topic('m02','teken','Tekenen en construeren op papier','M02 · tekenafspraken','Benoemen: punten hoofdletter, rechten kleine letter. Merktekens: zelfde aantal streepjes of boogjes = even groot. Rechte hoek: klein los L-teken ∟.',[
+  {c:'Even lange lijnstukken duid je aan met hetzelfde aantal [[0]]. Even grote hoeken duid je aan met hetzelfde aantal [[1]].', a:['streepjes','boogjes'], x:['stippen','pijltjes']},
+  {k:'Hoe duid je een rechte hoek aan op je tekening?', o:['met een klein los L-teken ∟ in de hoek','met een boogje','met twee streepjes','met een stip in het hoekpunt'], a:0},
+  {c:'Punten benoem je met een [[0]], rechten met een [[1]].', a:['hoofdletter','kleine letter'], x:['cijfer','Griekse letter']},
+  {w:'Bij een constructie gom je de passerbogen achteraf uit.', a:false, s:'Je laat ze staan: zo zie je hoe je geconstrueerd hebt.'}]);
 /* M03 */
 topic('m03','coord','Coördinaten','M03 · 1 Coördinaten','Eerst x, dan y. De oorsprong is (0, 0). Vier kwadranten, tegen de klok in genummerd.',[
   {c:'Het snijpunt van de x-as en de y-as is de [[0]]. Een assenstelsel met loodrechte assen en dezelfde eenheid noemen we [[1]].', a:['oorsprong','orthonormaal'], x:['kwadrant','scheef']},
@@ -2110,8 +2184,8 @@ function buildN1(){
     {id:'m02', code:'2', ic:'angle', short:'Meetkundige objecten', title:'Meetkundige objecten in het vlak', desc:'Punt, rechte, halfrechte, lijnstuk, meten, hoeken, bissectrice, verbanden tussen hoeken.',
       know:['de notaties AB, [AB, [AB] en |AB| lezen en gebruiken','lengtematen herleiden en het midden van een lijnstuk','hoeken benoemen en de soorten hoeken','de bissectrice van een hoek','complementaire, supplementaire, overstaande, aanliggende hoeken en nevenhoeken'],
       levels:{1:{desc:'Basisvragen: notaties, meten, soorten hoeken, verbanden.', items:shuffle([...L2.b.slice(0,6), 'n_soort','n_herleid','h_comp','h_over'].slice(0,10))},
-              2:{desc:'Nog een reeks basisvragen.', items:shuffle([...fill(L2.b, 5), 'n_herleid','h_naam','n_soort'])},
-              3:{desc:'Verdieping: hoeken berekenen en redeneren.', items:shuffle([...fill(L2.v, 5), 'h_comp','h_over'])}}},
+              2:{desc:'Nog een reeks basisvragen, met twee tekenopdrachten op papier.', items:[...shuffle([...fill(L2.b, 4), 'n_herleid','n_soort']), 'n_pap_benoem','n_pap_midden']},
+              3:{desc:'Verdieping: hoeken berekenen en constructies op papier.', items:[...shuffle([...fill(L2.v, 3), 'h_comp','h_over']), 'n_pap_neven','n_pap_biss','n_pap_over']}}},
     {id:'m03', code:'3', ic:'chart', short:'Data en onzekerheid', title:'Data en onzekerheid', desc:'Coördinaten, tabellen en diagrammen, gemiddelde, mediaan, modus en variatiebreedte.',
       know:['coördinaten aflezen en kwadranten herkennen','numerieke en categorische data, frequentietabellen','diagrammen aflezen en het juiste diagram kiezen','gemiddelde, mediaan, modus en variatiebreedte berekenen en interpreteren'],
       levels:{1:{desc:'Coördinaten, soorten data, frequentie en de centrummaten.', items:['d_coord','d_kwadrant','n_type','n_freq','n_gem','n_med','n_mod','n_vb','n_bar','n_diagkeuze']},
@@ -2121,7 +2195,7 @@ function buildN1(){
       know:['alles uit modules 1, 2 en 3'],
       levels:{1:{desc:'Basisvragen uit modules 1, 2 en 3.', items:shuffle([...L1.b.slice(0,3), ...L2.b.slice(0,3), 'n_gem','n_med','d_coord','n_ggd'])},
               2:{desc:'Nog een gemengde reeks.', items:shuffle([...L1.b.slice(3), ...L2.b.slice(3), 'n_bar','n_breuk','h_comp']).slice(0,8)},
-              3:{desc:'Verdieping uit modules 1, 2 en 3.', items:shuffle([...L1.v.slice(0,3), ...L2.v.slice(0,2), 'n_gemterug','n_ggdword'])}}},
+              3:{desc:'Verdieping uit modules 1, 2 en 3, met een constructie op papier.', items:[...shuffle([...L1.v.slice(0,3), ...L2.v.slice(0,2), 'n_gemterug','n_ggdword']), 'n_pap_biss']}}},
     {id:'m05', code:'5', ic:'calc', short:'Gehele getallen', title:'Hoofdbewerkingen met gehele getallen', desc:'Absolute waarde, tegengestelde, ordenen, de vier hoofdbewerkingen, eigenschappen, volgorde van bewerkingen.', theoryN:8,
       know:['absolute waarde en tegengestelde','gehele getallen ordenen','optellen, aftrekken, vermenigvuldigen en delen in ℤ','de eigenschappen van de hoofdbewerkingen','gedurige sommen en producten, volgorde van bewerkingen'],
       levels:{1:{desc:'Absolute waarde, ordenen en de vier hoofdbewerkingen.', items:['n_abs','n_orden','d_add','d_add','d_mul','d_mul','d_sum','d_prod','n_abs','d_ord1']},
@@ -2139,6 +2213,7 @@ const CARDS = {
   t_m01_ggdkgv: legacyCard('m01', ['ggd','kgv']), t_m01_verz: legacyCard('m01', ['verzamelingen','pijlen']), t_m01_breuk: legacyCard('m01', ['vereenvoudigen','gelijknamig','breukenoptellen','procent']),
   t_m02_begrip: legacyCard('m02', ['vlakpunt','rechte','halfrechte','lijnstuk']), t_m02_meten: legacyCard('m02', ['meten','herleiden','construeren','midden']),
   t_m02_hoek: legacyCard('m02', ['hoek','soorten']), t_m02_biss: legacyCard('m02', ['bissectrice']), t_m02_verband: legacyCard('m02', ['overstaand','complement','aanliggend']),
+  t_m02_teken:`<ul><li>Werk met een scherp potlood, geodriehoek en passer.</li><li><b>Benoemen:</b> punten met een hoofdletter, rechten met een kleine letter, hoeken met een dakje (AB&#770;C: hoekpunt in het midden).</li><li><b>Merktekens:</b> even lange lijnstukken: hetzelfde aantal streepjes. Even grote hoeken: hetzelfde aantal boogjes. Rechte hoek: een klein los L-teken ∟ in de hoek.</li><li>Een lijnstuk heeft twee grenspunten (stippen), een halfrechte één, een rechte geen.</li><li>Bij een constructie (passer en liniaal) laat je de passerbogen staan.</li></ul><p><b>Midden van [AB]:</b> passer in A en B met dezelfde opening, verbind de snijpunten van de bogen. <b>Bissectrice:</b> boog vanuit het hoekpunt, dan twee bogen vanuit de snijpunten op de benen, verbind met het hoekpunt.</p>`,
   t_m03_coord:`<ul><li>Een <b>orthonormaal assenstelsel</b>: twee loodrechte assen met dezelfde eenheid. Het snijpunt is de <b>oorsprong</b> (0, 0).</li><li>De <b>coördinaat</b> van een punt: eerst de <b>x-coördinaat</b> (horizontaal), dan de <b>y-coördinaat</b> (verticaal): P(4, −2).</li><li>De assen verdelen het vlak in vier <b>kwadranten</b>: I (+, +), II (−, +), III (−, −), IV (+, −).</li></ul>`,
   t_m03_data:`<ul><li>Een <b>dataset</b> (gegevensset) is een verzameling gegevens.</li><li><b>Numerieke data</b> zijn getallen waarmee je kan rekenen (lengte, punten). <b>Categorische data</b> zijn eigenschappen (kleur, sport).</li><li>De <b>absolute frequentie</b> is hoe vaak een waarde voorkomt. Je verzamelt ze in een <b>frequentietabel</b>.</li></ul>`,
   t_m03_diagram:`<ul><li><b>Lijndiagram</b>: een evolutie in de tijd.</li><li><b>Staafdiagram</b>: aantallen vergelijken.</li><li><b>Cirkeldiagram</b> en <b>strookdiagram</b>: delen van een geheel. 100 % = 360°, dus 1 % = 3,6°.</li><li><b>Dotplot</b>: elke waarde een stip boven een getallenas.</li></ul>`,
@@ -2724,6 +2799,7 @@ function flushQueue(){
 const _renderBase = render;
 render = function(){ _renderBase.apply(this, arguments); if(!BRIDGE.on) return; const u = BRIDGE.user;
   document.querySelectorAll('.name-row').forEach(r => { const c = r.closest('.card'); if(c && !c.dataset.sso){ c.dataset.sso = 1; c.innerHTML = `<div class="card-head"><h3>Aangemeld</h3></div><p>Je bent aangemeld als <b>${esc(u.name)}</b> <span class="muted">(${esc(u.email)})</span>. Je resultaten gaan rechtstreeks naar je leerkracht.</p>`; } });
+  const nav = document.getElementById('nav'); if(u.home && SITE_ID!=='all' && nav && !document.getElementById('homeLink')){ const li = document.createElement('li'); li.innerHTML = `<a id="homeLink" class="navhome" target="_top" href="${esc(u.home)}">↩ <span class="t">Ander jaar kiezen</span></a>`; nav.append(li); }
   document.querySelectorAll('.linkbtn').forEach(b => { if(/wijzig je naam/i.test(b.textContent)){ const s = el('p','muted', `Aangemeld als ${esc(u.name)} (${esc(u.email)})`); b.replaceWith(s); } });
 };
 
