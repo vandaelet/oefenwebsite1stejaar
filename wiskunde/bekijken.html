@@ -318,6 +318,11 @@ sup .mf{ min-width:2.6rem; min-height:1.7rem; font-size:.85rem; padding:.05rem .
 .selfcheck .chk input{ width:1.15rem; height:1.15rem; margin-top:.15rem; accent-color:#3bc1c5; flex:none; }
 .selfcheck svg{ max-width:100%; height:auto; }
 .res-list li.part{ border-color:var(--orange); background:var(--or-soft); }
+/* in te vullen exponent: duidelijk hoger dan het grondtal */
+sup:has(input), sup:has(.mf){ display:inline-block; align-self:flex-start; transform:translateY(-.85em); margin-left:2px; }
+sup:has(input) input.inp, sup:has(.mf) .mf{ min-width:2.4rem; width:2.6rem; min-height:1.6rem; font-size:.85rem; padding:.05rem .25rem; }
+.mf .mpow{ align-self:flex-start; transform:translateY(-.55em); }
+.mf{ overflow:visible; }
 
 </style>
 </head><body>
@@ -808,7 +813,7 @@ const SETDESC = {
   'ℚ⁺':'ℚ⁺ = de positieve rationale getallen, mét 0', 'ℚ⁻':'ℚ⁻ = de negatieve rationale getallen, mét 0', 'ℚ₀':'ℚ₀ = de rationale getallen zonder 0'};
 const INSET = { 'ℕ':f=>f.d===1&&f.n>=0, 'ℕ₀':f=>f.d===1&&f.n>0, 'ℤ':f=>f.d===1, 'ℤ⁺':f=>f.d===1&&f.n>=0, 'ℤ⁻':f=>f.d===1&&f.n<=0, 'ℚ':f=>true, 'ℚ⁺':f=>f.n>=0, 'ℚ⁻':f=>f.n<=0, 'ℚ₀':f=>f.n!==0 };
 
-SKILLS.d_in = {name:'∈ en ∉ bij getallenverzamelingen', ref:'Diagnostische module · 1 Wiskundetaal', tip:'Vereenvoudig eerst: 15/3 = 5 is een natuurlijk getal. Onthoud: ℤ⁺, ℤ⁻, ℚ⁺ en ℚ⁻ bevatten 0.',
+SKILLS.d_in = {name:'∈ en ∉ bij getallenverzamelingen', ref:'Diagnostische module · 1 Wiskundetaal', tip:'Vereenvoudig eerst: <span class="fr"><span class="fn">15</span><span class="fd">3</span></span> = 5 is een natuurlijk getal. Onthoud: ℤ⁺, ℤ⁻, ℚ⁺ en ℚ⁻ bevatten 0.',
   gen(){
     const kind = pick(['int','int','frac','fracint','dec','zero']); let h, f;
     if(kind==='int'){ const n = nz(-12,12); h = mn(n); f = F(n); }
@@ -925,7 +930,7 @@ SKILLS.d_fadd1 = {name:'Breuken optellen en aftrekken', ref:'Diagnostische modul
     const {r, sol} = addSteps(a, b, op);
     return {type:'input', html:`Bereken en vereenvoudig: <span class="stmt">${fh(a)} ${op} ${fp(b)}</span>`, fields:'= [[0:md]]', check:isFrac(r), sol: sol + '<br><small>Een breuk maak je met de knop breuk (of typ /).</small>'};
   }};
-SKILLS.d_fadd2 = {name:'Rationale getallen optellen en aftrekken', ref:'Diagnostische module · 5 Optellen en aftrekken van rationale getallen (D18)', tip:'Zoek het kgv van de noemers als gemeenschappelijke noemer. Een geheel getal schrijf je als breuk: 2 = 2/1.',
+SKILLS.d_fadd2 = {name:'Rationale getallen optellen en aftrekken', ref:'Diagnostische module · 5 Optellen en aftrekken van rationale getallen (D18)', tip:'Zoek het kgv van de noemers als gemeenschappelijke noemer. Een geheel getal schrijf je als breuk: 2 = <span class="fr"><span class="fn">2</span><span class="fd">1</span></span>.',
   gen(){
     const t = ri(1,3);
     if(t===3){ const x = nz(-30,30)/4, y = nz(-30,30)/4, op = pick(['+','−']), r = op==='+'?x+y:x-y;
@@ -959,7 +964,7 @@ SKILLS.d_fword = {name:'Vraagstukken met breuken', ref:'Diagnostische module · 
     const a = randFrac(6), b = randFrac(6), r = fsub(b, a);
     return {type:'input', html:`Bij welke breuk moet je ${fh(a)} optellen om ${fh(b)} te krijgen?`, fields:'[[0:md]]', check:isFrac(r), sol:`x + ${fp(a)} = ${fh(b)}, dus x = ${fh(b)} − ${fp(a)} = <b>${fh(r)}</b>`};
   }};
-SKILLS.d_fdiv = {name:'Delen met kommagetallen en restvraagstukken', ref:'Diagnostische module · 6 Vermenigvuldigen en delen (D23–D26)', tip:'Zet een kommagetal om naar een breuk: 0,5 = 1/2. Bij een vraagstuk met "maximaal" rond je naar beneden af.',
+SKILLS.d_fdiv = {name:'Delen met kommagetallen en restvraagstukken', ref:'Diagnostische module · 6 Vermenigvuldigen en delen (D23–D26)', tip:'Zet een kommagetal om naar een breuk: 0,5 = <span class="fr"><span class="fn">1</span><span class="fd">2</span></span>. Bij een vraagstuk met "maximaal" rond je naar beneden af.',
   gen(){
     if(Math.random()<.5){ const a = randFrac(9), b = pick([F(1,2),F(1,4),F(3,4),F(1,5),F(2,5)]), s = sgn(), bb = F(s*b.n, b.d), r = fdiv(a, bb);
       return {type:'input', html:`Bereken en vereenvoudig: <span class="stmt">${fh(a)} : ${pdec(fval(bb))}</span>`, fields:'= [[0:md]]', check:isFrac(r), sol:`${pdec(fval(bb))} = ${fh(bb)}, dus ${fh(a)} · ${fp(F(bb.d, bb.n))} = <b>${fh(r)}</b>`}; }
@@ -977,7 +982,7 @@ SKILLS.d_pow1 = {name:'Machten en vierkantswortels', ref:'Diagnostische module �
     if(t===4){ const s = ri(2,13); return {type:'input', html:`Bereken: <span class="stmt">−${sqrtH(s*s)}</span>`, fields:'= [[0:xs]]', check:isInt(-s), sol:`${sqrtH(s*s)} = ${s}, dus −${sqrtH(s*s)} = <b>−${s}</b>`}; }
     const n = ri(3,8), r = n%2 ? -1 : 1; return {type:'input', html:`Bereken: <span class="stmt">${sup('(−1)', n)}</span>`, fields:'= [[0:xs]]', check:isInt(r), sol:`Exponent ${n} is ${n%2?'oneven':'even'}, dus <b>${mn(r)}</b>`};
   }};
-SKILLS.d_pow2 = {name:'Machten en wortels van breuken en kommagetallen', ref:'Diagnostische module · 7 Machten en vierkantswortels (D29–D30)', tip:'(2/3)³ = 2³/3³ = 8/27. Bij kommagetallen: 0,2³ = 0,008 (3 · 1 cijfer na de komma).',
+SKILLS.d_pow2 = {name:'Machten en wortels van breuken en kommagetallen', ref:'Diagnostische module · 7 Machten en vierkantswortels (D29–D30)', tip:'(<span class="fr"><span class="fn">2</span><span class="fd">3</span></span>)³ = <span class="fr"><span class="fn">2³</span><span class="fd">3</span></span>³ = <span class="fr"><span class="fn">8</span><span class="fd">27</span></span>. Bij kommagetallen: 0,2³ = 0,008 (3 · 1 cijfer na de komma).',
   gen(){
     const t = ri(1,4);
     if(t===1){ let a, b, n; do{ a = nz(-5,5); b = ri(2,7); n = ri(2,3); }while(gcd(a,b)!==1 || Math.abs(b**n)>350); const f = F(a,b), r = fpow(f,n);
@@ -2222,7 +2227,7 @@ COMBO('n_ordm', 'Volgorde van bewerkingen: reeks (apart verbeterd)', 'M05 · 6 V
 const lfmt = s => s == null ? '' : String(s).replace(/\{([^{}\/]+)\/([^{}\/]+)\}/g, (m,a,b) => fr(a,b)).replace(/\^([A-Z])(\d?)/g, (m,l,d) => `${l}̂${d ? `<sub>${d}</sub>` : ''}`);
 function legacyQ(q){
   const head = lfmt(q.vraag);
-  const sol = lfmt(q.uitleg || '');
+  const sol = lfmt(q.uitleg || ''); if(q.tip) q.tip = lfmt(q.tip);
   if(q.type==='mc'){
     const opts = q.opties.map((o,i) => [String(i), lfmt(o)]);
     if(q.meerdere) return {type:'multi', html:head, opts: q.vast ? opts : shuffle(opts), answers:q.juist.map(String), sol, tip:q.tip};
