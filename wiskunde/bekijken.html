@@ -682,6 +682,7 @@ const MF = {
   /* beslissen of een vraag het wiskundig invoervak krijgt */
   wants(q){ if(q.math===false) return null; if(q.math) return q.math;
     const txt = (q.html||'') + (q.sol||'') + (q.tip||'') + (q.fields||''), fr = /class="fr"|breuk|\d\/\d/i.test(txt), pow = /<sup>|macht|exponent|\^|[²³]/i.test(txt);
+    if(typeof SITE_ID!=='undefined' && SITE_ID==='w1') return fr ? {fr:true, pow:false} : null;   /* 1ste jaar: nog geen machten */
     return fr || pow ? {fr:true, pow} : null; },
   setup(row, box, q){ const w = MF.wants(q); if(!w) return;
     if(row.querySelector('sup input.inp')) w.pow = false;   /* exponent heeft al een eigen vakje */
@@ -714,7 +715,8 @@ const STEPS = {
     box.addEventListener('toggle', () => { STEPS.open = box.open; if(box.open){ const f = box.querySelector('.mseg') || box.querySelector('.stepinp:not([hidden])'); if(f) setTimeout(() => f.focus(), 60); } });
     box.insertAdjacentHTML('beforeend', '<div class="steps-h muted">Schrijf je berekening stap voor stap. Je tussenstappen worden niet verbeterd: enkel je <b>eindantwoord</b> hieronder telt.</div>');
     const tools = document.createElement('div'); tools.className = 'mtools steptools';
-    tools.innerHTML = `<button type="button" class="mbtn" data-k="fr" title="Breuk invoegen (of typ /)"><span class="fr"><span class="fn">▢</span><span class="fd">▢</span></span> breuk</button><button type="button" class="mbtn" data-k="pow" title="Macht invoegen (of typ ^)"><span>x<sup>n</sup></span> macht</button><span class="mhint">Klik eerst in een regel, kies dan <b>breuk</b> of <b>macht</b>. Of typ <b>/</b> en <b>^</b>.</span>`;
+    const noPow = typeof SITE_ID!=='undefined' && SITE_ID==='w1';
+    tools.innerHTML = `<button type="button" class="mbtn" data-k="fr" title="Breuk invoegen (of typ /)"><span class="fr"><span class="fn">▢</span><span class="fd">▢</span></span> breuk</button>` + (noPow ? `<span class="mhint">Klik eerst in een regel en kies <b>breuk</b>, of typ <b>/</b>.</span>` : `<button type="button" class="mbtn" data-k="pow" title="Macht invoegen (of typ ^)"><span>x<sup>n</sup></span> macht</button><span class="mhint">Klik eerst in een regel, kies dan <b>breuk</b> of <b>macht</b>. Of typ <b>/</b> en <b>^</b>.</span>`);
     tools.addEventListener('mousedown', e => e.preventDefault());
     tools.addEventListener('click', e => { const b = e.target.closest('.mbtn'); if(!b) return; const act = document.activeElement;
       const mf = (act && act.closest && act.closest('.stepmf')) || box._last; if(!mf) return;
@@ -726,7 +728,7 @@ const STEPS = {
     const add = (focus) => { const line = document.createElement('div'); line.className = 'step'; line.innerHTML = `<span class="step-eq">${list.children.length ? '=' : ''}</span>`;
       const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'stepinp'; inp.autocomplete = 'off'; inp.spellcheck = false; line.append(inp); list.append(line);
       inp.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); add(true); } });
-      const mf = MF.build(inp, {pow: true}); mf.classList.add('stepmf'); box._last = mf; mf.addEventListener('focusin', () => box._last = mf); if(focus) setTimeout(() => mf.firstElementChild.focus(), 0); };
+      const mf = MF.build(inp, {pow: !(typeof SITE_ID!=='undefined' && SITE_ID==='w1')}); mf.classList.add('stepmf'); box._last = mf; mf.addEventListener('focusin', () => box._last = mf); if(focus) setTimeout(() => mf.firstElementChild.focus(), 0); };
     add(false); add(false);
     const more = document.createElement('button'); more.type = 'button'; more.className = 'linkbtn addstep'; more.textContent = '+ stap toevoegen'; more.onclick = () => add(true); box.append(more);
     const hint = document.createElement('div'); hint.className = 'mhint'; hint.innerHTML = 'Druk op <b>Enter</b> voor een nieuwe regel.'; box.append(hint);
@@ -1922,16 +1924,17 @@ window.registreerModule = m => { LEG[m.id] = m; };
 /* ===================== AANVULLINGEN 1STE JAAR (controle tegen de examenleerstof; nooit examenvragen zelf) ===================== */
 const isPrime = n => n > 1 && [...Array(Math.floor(Math.sqrt(n)) + 1).keys()].slice(2).every(k => n % k);
 const pfac = n => { const f = {}; let m = n; for(let p = 2; m > 1; p++) while(m % p === 0){ f[p] = (f[p]||0) + 1; m /= p; } return f; };
-const pfacH = f => Object.keys(f).map(p => f[p] > 1 ? `${p}<sup>${f[p]}</sup>` : p).join(' · ');
+/* 1ste jaar: nog geen machten, dus gelijke factoren gewoon herhalen: 2 · 2 · 3 */
+const pfacH = f => Object.keys(f).flatMap(p => Array(f[p]).fill(p)).join(' · ');
 /* ---- M01 ---- */
-SKILLS.n_priemf = {name:'Ontbinden in priemfactoren', ref:'M01 · 4 Veelvouden en delers', tip:'Deel telkens door het kleinste priemgetal dat past (2, 3, 5, 7 …) tot je 1 overhoudt. Noteer gelijke factoren als macht.',
+SKILLS.n_priemf = {name:'Ontbinden in priemfactoren', ref:'M01 · 4 Veelvouden en delers', tip:'Deel telkens door het kleinste priemgetal dat past (2, 3, 5, 7 …) tot je 1 overhoudt. Schrijf het getal als product van al die priemgetallen, bv. 60 = 2 · 2 · 3 · 5.',
   gen(){ let n; do{ n = pick([2,2,2,3,3,5,7]) * pick([2,3,5,6,10,4,9]) * pick([2,3,5,6,7,4]); }while(n < 40 || n > 400 || isPrime(n));
     const f = pfac(n);
     if(Math.random() < .35){ const ds = [4,6,8,9,12,15,18,20,25,27]; const d = pick(ds), fd = pfac(d), ok = Object.keys(fd).every(p => (f[p]||0) >= fd[p]);
       return {type:'choice', html:`${n} = ${pfacH(f)}. Is <b>${n}</b> deelbaar door <b>${d}</b>? Kijk naar de priemfactoren.`, opts:[['ja','ja'],['nee','neen']], ans:ok?'ja':'nee',
         sol:`${d} = ${pfacH(fd)}. ${ok ? `Al die priemfactoren zitten in ${n}: <b>ja</b>, ${n} : ${d} = ${n/d}.` : `Niet al die priemfactoren zitten (vaak genoeg) in ${n}: <b>neen</b>.`}`}; }
-    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Noteer gelijke factoren als macht (bv. 2<sup>3</sup> · 5).`, fields:`${n} = [[0:wide]]`, math:{fr:false, pow:true},
-      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙×x*]/gi,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2³ · 3 · 5 (gebruik · tussen de factoren).'};
+    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Schrijf het als product van priemgetallen (bv. 40 = 2 · 2 · 2 · 5).`, fields:`${n} = [[0:wide]]`, math:false, steps:false,
+      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙×x*]/gi,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2 · 2 · 3 · 5 (gebruik · tussen de factoren).'};
         let prod = 1, allP = true; t.split('*').forEach(x => { const [b, e] = x.split('^').map(Number); if(!isPrime(b)) allP = false; prod *= b ** (e || 1); });
         if(prod !== n) return {ok:false}; if(!allP) return {ok:false, info:true, msg:'Het product klopt, maar niet alle factoren zijn priemgetallen. Ontbind verder.'}; return {ok:true}; },
       sol:`${n} = <b>${pfacH(f)}</b>`}; }};
@@ -2627,6 +2630,9 @@ const CARDS = {
   t_m05_volg:`<ol><li>Eerst de <b>haakjes</b> (van binnen naar buiten).</li><li>Dan <b>vermenigvuldigen en delen</b>, van links naar rechts.</li><li>Dan <b>optellen en aftrekken</b>, van links naar rechts.</li></ol><p>Gedurig product: tel de negatieve factoren. Even aantal → positief, oneven aantal → negatief.</p>`,
   t_m04_boek:`<p>Dit zijn woorden en symbolen uit modules 1, 2 en 3: gestrekte hoek (180°), constructie (passer en liniaal), midden van een lijnstuk, nevenhoeken, getallenas, ℕ, ⩽, p ∈ ℕ, ℕ ⊂ ℤ, 3 | 12, |VW| = |PT|.</p>`
 };
+
+/* 1ste jaar: nog geen machten en wortels in de volgorde van de bewerkingen */
+if(SKILLS.d_ord1) SKILLS.d_ord1.tip = 'Eerst wat tussen haakjes staat, dan maal en gedeeld door (van links naar rechts), dan plus en min (van links naar rechts).';
 
 /* ===================== TEKENOPDRACHTEN OP PAPIER: voorbeeldtekening + zelf verbeteren met een afvinklijst ===================== */
 const PX = 30;  /* 1 cm in de voorbeeldtekening */
