@@ -430,7 +430,7 @@ S.prog = S.prog || {};
 const saveS = () => store('state', S);
 function lp(mod, lvl){ const m = S.prog[mod] || (S.prog[mod] = {}); return m[lvl] || (m[lvl] = {best:0, passed:false, tries:0, sec:0}); }
 function levelOpen(mod, lvl){ return lvl===1 ? (!(typeof THEORY!=='undefined' && THEORY[mod] && THEORY[mod].length) || lp(mod,'T').passed) : lp(mod, lvl-1).passed; }
-const PASS = 0.8;
+const PASS = 0.75;   /* 75 % in elke ronde volstaat om verder te gaan */
 const PASS_T = 0.75;   /* theorie: 6 op 8 volstaat */
 const passOf = lvl => lvl==='T' ? PASS_T : PASS;
 
