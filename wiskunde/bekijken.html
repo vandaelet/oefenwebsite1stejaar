@@ -1932,8 +1932,8 @@ SKILLS.n_priemf = {name:'Ontbinden in priemfactoren', ref:'M01 · 4 Veelvouden e
     if(Math.random() < .35){ const ds = [4,6,8,9,12,15,18,20,25,27]; const d = pick(ds), fd = pfac(d), ok = Object.keys(fd).every(p => (f[p]||0) >= fd[p]);
       return {type:'choice', html:`${n} = ${pfacH(f)}. Is <b>${n}</b> deelbaar door <b>${d}</b>? Kijk naar de priemfactoren.`, opts:[['ja','ja'],['nee','neen']], ans:ok?'ja':'nee',
         sol:`${d} = ${pfacH(fd)}. ${ok ? `Al die priemfactoren zitten in ${n}: <b>ja</b>, ${n} : ${d} = ${n/d}.` : `Niet al die priemfactoren zitten (vaak genoeg) in ${n}: <b>neen</b>.`}`}; }
-    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Schrijf het als product van priemgetallen (bv. 40 = 2 · 2 · 2 · 5). Als maalteken mag je ook een gewone punt (.), een x of * typen.`, fields:`${n} = [[0:wide]]`, math:false, steps:false,
-      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙×x*.]/gi,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2 · 2 · 3 · 5 (typ een punt . of x tussen de factoren).'};
+    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Schrijf het als product van priemgetallen (bv. 40 = 2 · 2 · 2 · 5). Als maalteken mag je ook een gewone punt (.) typen.`, fields:`${n} = [[0:wide]]`, math:false, steps:false,
+      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙*.]/g,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2 · 2 · 3 · 5 (typ een punt . tussen de factoren, geen x: x is een letter).'};
         let prod = 1, allP = true; t.split('*').forEach(x => { const [b, e] = x.split('^').map(Number); if(!isPrime(b)) allP = false; prod *= b ** (e || 1); });
         if(prod !== n) return {ok:false}; if(!allP) return {ok:false, info:true, msg:'Het product klopt, maar niet alle factoren zijn priemgetallen. Ontbind verder.'}; return {ok:true}; },
       sol:`${n} = <b>${pfacH(f)}</b>`}; }};
