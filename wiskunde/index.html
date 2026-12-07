@@ -1149,9 +1149,8 @@ window.registreerModule = m => { LEG[m.id] = m; };
       talstelsels: {
         titel: 'Talstelsels door de eeuwen heen', html:
           '<ul><li><b>Egyptenaren</b> (meer dan 4000 jaar geleden): hiërogliefen. Je telt de waarde van alle symbolen op. De plaats van een symbool speelt geen rol. Dat noemen we een <b>additief talstelsel</b>.</li>' +
-          '<li><b>Romeinse cijfers</b> (vanaf 200 voor Christus): I = 1, V = 5, X = 10, L = 50, C = 100, D = 500, M = 1000. Staat een kleiner symbool voor een groter, dan trek je het af: IV = 4, IX = 9, XL = 40.</li>' +
           '<li><b>Maya’s</b>: een twintigdelig stelsel met drie symbolen. Het is een <b>positiestelsel</b>: de plaats van een symbool is belangrijk.</li>' +
-          '<li><b>Onze cijfers</b> (0 tot en met 9) bestaan sinds de tiende eeuw. Pas in de 18de eeuw verdrongen ze de Romeinse cijfers.</li>' +
+          '<li><b>Onze cijfers</b> (0 tot en met 9) bestaan sinds de tiende eeuw.</li>' +
           '<li><b>Simon Stevin</b> uit Brugge voerde rond 1600 de kommagetallen in.</li>' +
           '<li><b>Computers</b> rekenen in het tweedelig of <b>binair stelsel</b> met enkel 0 en 1. De plaatsen zijn van rechts naar links 1, 2, 4, 8, … waard. Zo is binair 10 = 2, binair 11 = 3 en binair 100 = 4.</li></ul>'
       },
@@ -1933,8 +1932,8 @@ SKILLS.n_priemf = {name:'Ontbinden in priemfactoren', ref:'M01 · 4 Veelvouden e
     if(Math.random() < .35){ const ds = [4,6,8,9,12,15,18,20,25,27]; const d = pick(ds), fd = pfac(d), ok = Object.keys(fd).every(p => (f[p]||0) >= fd[p]);
       return {type:'choice', html:`${n} = ${pfacH(f)}. Is <b>${n}</b> deelbaar door <b>${d}</b>? Kijk naar de priemfactoren.`, opts:[['ja','ja'],['nee','neen']], ans:ok?'ja':'nee',
         sol:`${d} = ${pfacH(fd)}. ${ok ? `Al die priemfactoren zitten in ${n}: <b>ja</b>, ${n} : ${d} = ${n/d}.` : `Niet al die priemfactoren zitten (vaak genoeg) in ${n}: <b>neen</b>.`}`}; }
-    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Schrijf het als product van priemgetallen (bv. 40 = 2 · 2 · 2 · 5).`, fields:`${n} = [[0:wide]]`, math:false, steps:false,
-      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙×x*]/gi,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2 · 2 · 3 · 5 (gebruik · tussen de factoren).'};
+    return {type:'input', html:`Ontbind <b>${n}</b> in priemfactoren. Schrijf het als product van priemgetallen (bv. 40 = 2 · 2 · 2 · 5). Als maalteken mag je ook een gewone punt (.), een x of * typen.`, fields:`${n} = [[0:wide]]`, math:false, steps:false,
+      check: v => { const t = String(v[0]).replace(/\s/g,'').replace(/[·•∙×x*.]/gi,'*'); if(!/^\d+(\^\d+)?(\*\d+(\^\d+)?)*$/.test(t)) return {ok:false, info:true, msg:'Schrijf een product van priemgetallen, bv. 2 · 2 · 3 · 5 (typ een punt . of x tussen de factoren).'};
         let prod = 1, allP = true; t.split('*').forEach(x => { const [b, e] = x.split('^').map(Number); if(!isPrime(b)) allP = false; prod *= b ** (e || 1); });
         if(prod !== n) return {ok:false}; if(!allP) return {ok:false, info:true, msg:'Het product klopt, maar niet alle factoren zijn priemgetallen. Ontbind verder.'}; return {ok:true}; },
       sol:`${n} = <b>${pfacH(f)}</b>`}; }};
@@ -2171,11 +2170,6 @@ SKILLS.n_brorden = {name:'Breuken gelijknamig maken en ordenen', ref:'M01 · 6 E
     const sorted = [...fs].sort((p,q) => fval(p) - fval(q)), L = fs.reduce((a,f) => lcm(a, f.d), 1);
     return {type:'match', html:'Rangschik de breuken van <b>klein naar groot</b> (1 = de kleinste). Maak ze eerst gelijknamig.', pairs:shuffle(sorted.map((f,i) => [fh(f), String(i+1)])), extra:[],
       sol:'Gelijknamig: ' + fs.map(f => `${fh(f)} = ${fr(f.n*L/f.d, L)}`).join(', ') + '<br>' + sorted.map(fh).join(' &lt; ')}; }};
-SKILLS.n_romeins = {name:'Romeinse cijfers', ref:'M01 · 1 Talstelsels', tip:'I 1, V 5, X 10, L 50, C 100, D 500, M 1 000. Een kleiner symbool vóór een groter trek je af (IV = 4, XC = 90, CM = 900).',
-  gen(){ const R = n => [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].reduce((s,[v,c]) => { while(n >= v){ s += c; n -= v; } return s; }, '');
-    const n = ri(40, 2900); if(n===1469 || n===944) return this.gen();
-    if(Math.random()<.5) return {type:'input', html:`Schrijf met Romeinse cijfers: <span class="stmt">${n}</span>`, fields:'[[0:md]]', check: v => ({ok: String(v[0]).toUpperCase().replace(/\s/g,'') === R(n)}), sol:`<b>${R(n)}</b>`};
-    return {type:'input', html:`Schrijf met Arabische cijfers: <span class="stmt">${R(n)}</span>`, fields:'[[0:xs]]', check:isInt(n), sol:`<b>${n}</b>`}; }};
 SKILLS.n_dqr = {name:'Deling met rest: deeltal of deler zoeken', ref:'M01 · 3 Hoofdbewerkingen', tip:'D = d · q + r en de rest is kleiner dan de deler.',
   gen(){ const d = ri(4, 15), q = ri(5, 30), r = ri(1, d-1), D = d*q + r;
     if(Math.random()<.5) return {type:'input', html:`Bij een deling is de deler ${d}, het quotiënt ${q} en de rest ${r}. Wat is het deeltal?`, fields:'[[0:md]]', check:isInt(D), sol:`D = d · q + r = ${d} · ${q} + ${r} = <b>${D}</b>`};
@@ -2247,7 +2241,7 @@ function legacyQ(q){
   }
   return null;
 }
-const legacyOK = q => !q.figuur && ['mc','sleep','invul','stappen','volgorde'].includes(q.type) && !LEG_THEORY.test(String(q.vraag || '').trim()) && q.type!=='volgorde';
+const legacyOK = q => !q.figuur && ['mc','sleep','invul','stappen','volgorde'].includes(q.type) && !LEG_THEORY.test(String(q.vraag || '').trim()) && !/romein/i.test(JSON.stringify(q)) && q.type!=='volgorde';
 /* elke 'deel' wordt twee vaardigheden: basis (eerste vragen) en verdieping (laatste vragen en stappenvragen) */
 function legacySkills(modId, code){
   const M = LEG[modId]; if(!M) return {b:[], v:[]};
@@ -2472,8 +2466,8 @@ topic('m01','getal','Soorten getallen en symbolen','M01 · 2 en 5','ℕ ⊂ ℤ 
   {c:'Het teken − of + voor een getal heet het [[0]].', a:['toestandsteken'], x:['maalteken','minteken']}]);
 topic('m01','talst','Talstelsels','M01 · 1 Talstelsels','Additief: waarden optellen, plaats speelt geen rol. Positiestelsel: de plaats bepaalt de waarde.',[
   {c:'Bij een [[0]] talstelsel tel je de waarden van alle symbolen op. Bij een [[1]] bepaalt de plaats van een cijfer zijn waarde.', a:['additief','positiestelsel'], x:['binair','tweedelig']},
-  {c:'Ons talstelsel is het [[0]] stelsel. Computers rekenen in het [[1]] stelsel met enkel 0 en 1.', a:['tiendelig','binair|tweedelig'], x:['twintigdelig','Romeins']},
-  {m:'Verbind het Romeinse cijfer met zijn waarde.', p:[['V','5'],['X','10'],['L','50'],['C','100'],['D','500'],['M','1 000']]},
+  {c:'Ons talstelsel is het [[0]] stelsel. Computers rekenen in het [[1]] stelsel met enkel 0 en 1.', a:['tiendelig','binair|tweedelig'], x:['twintigdelig','achtdelig']},
+  {c:'In het getal 47 205 staat de 7 op de plaats van de [[0]]. De 2 staat op de plaats van de [[1]].', a:['duizendtallen|duizendtal','honderdtallen|honderdtal'], x:['tientallen','eenheden']},
   {k:'Wie voerde rond 1600 de kommagetallen in?', o:['Simon Stevin','Julius Caesar','Pythagoras','Isaac Newton'], a:0}]);
 topic('m01','bewerk','Hoofdbewerkingen en deling','M01 · 3 Hoofdbewerkingen','term + term = som; aftrektal − aftrekker = verschil; factor · factor = product; deeltal : deler = quotiënt. D = d · q + r.',[
   {m:'Hoe heten de getallen?', p:[['36 en 52 in 36 + 52 = 88','termen'],['92 in 92 − 19 = 73','aftrektal'],['72 in 6 · 12 = 72','product'],['3 in 126 : 3 = 42','deler'],['42 in 126 : 3 = 42','quotiënt']]},
@@ -2590,7 +2584,7 @@ function buildN1(){
     {id:'m01', code:'1', ic:'calc', short:'Inzicht in getallen', title:'Inzicht in getallen', desc:'Talstelsels, soorten getallen, hoofdbewerkingen, delers en veelvouden, verzamelingen, breuken.',
       know:['talstelsels en ons positiestelsel','ℕ, ℤ en ℚ en de symbolen ∈, ∉, ⊂, ⊄','de begrippen bij de hoofdbewerkingen en de deling met rest','veelvouden, delers, priemgetallen, ggd en kgv','unie, doorsnede, verschil, implicatie en equivalentie','breuken vereenvoudigen, gelijknamig maken, optellen en aftrekken'],
       levels:{1:{desc:'Basis: opsommen, symbolen, delen met rest, ggd en kgv door opsomming, breuken.', items:shuffle([...L1.b.slice(0,3), 'n_opsom','n_symb','n_deling','n_ggdops','n_breuk','n_brorden','n_verz'])},
-              2:{desc:'Basis deel 2: verzamelingen, priemfactoren, kenmerken van deelbaarheid, talstelsels.', items:shuffle([...fill(L1.b, 2), 'n_venn','n_priemf','n_kenmerk','n_romeins','n_ggdops','d_impl'])},
+              2:{desc:'Basis deel 2: verzamelingen, priemfactoren, kenmerken van deelbaarheid, talstelsels.', items:shuffle([...fill(L1.b, 2), 'n_venn','n_priemf','n_kenmerk','n_ggdops','d_impl'])},
               3:{desc:'Verdieping: vraagstukken met ggd, kgv en breuken, deling met rest, moeilijkere oefeningen.', items:shuffle([...fill(L1.v, 2), 'n_ggdword','n_ggdword','n_breukvr','n_dqr','n_priemf'])}}},
     {id:'m02', code:'2', ic:'angle', short:'Meetkundige objecten', title:'Meetkundige objecten in het vlak', desc:'Punt, rechte, halfrechte, lijnstuk, meten, hoeken, bissectrice, hoeken berekenen.',
       know:['de notaties AB, [AB, [AB] en |AB| lezen en gebruiken','lengtematen herleiden en het midden van een lijnstuk','hoeken benoemen en de soorten hoeken','de bissectrice van een hoek','hoeken berekenen: samen 90°, 180° of 360°'],
